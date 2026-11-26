@@ -50,11 +50,25 @@ async function yamlFiles(dir, depth = 0) {
  * searchDirs accepts paths or { path, client }; env can supply a synthetic APPDATA.
  */
 export async function discoverLocalControllers({ searchDirs, env = process.env } = {}) {
-  const dirs = searchDirs ?? (env.APPDATA ? [
-    join(env.APPDATA, 'io.github.clash-verge-rev.clash-verge-rev'),
-    join(env.APPDATA, 'clash-verge'), join(env.APPDATA, 'com.follow', 'clash'),
-    join(env.APPDATA, 'com.follow.clash'), join(env.APPDATA, 'FlClash'),
-  ] : []);
+  const home = env.HOME || env.USERPROFILE || '';
+  const dirs = searchDirs ?? [
+    ...(env.APPDATA ? [
+      join(env.APPDATA, 'io.github.clash-verge-rev.clash-verge-rev'),
+      join(env.APPDATA, 'clash-verge'),
+      join(env.APPDATA, 'com.follow', 'clash'),
+      join(env.APPDATA, 'com.follow.clash'),
+      join(env.APPDATA, 'FlClash'),
+      join(env.APPDATA, 'mihomo-party', 'work'),
+      join(env.APPDATA, 'mihomo-party'),
+      join(env.APPDATA, 'clash-nyanpasu'),
+    ] : []),
+    ...(!env.APPDATA && home ? [
+      join(home, '.config', 'clash-verge'),
+      join(home, '.config', 'flclash'),
+      join(home, '.config', 'mihomo-party', 'work'),
+      join(home, '.config', 'mihomo'),
+    ] : []),
+  ];
   const detected = [];
   const visited = new Set();
   for (const input of dirs) {

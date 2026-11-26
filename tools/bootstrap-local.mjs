@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // One-stop local bootstrap for a fresh machine after cloning this repo.
+// Works with Clash Verge Rev, FlClash, Mihomo Party, Clash Nyanpasu, or standalone Mihomo.
+//
 // Usage:
-//   node tools/bootstrap-local.mjs [--flclash-data-dir <path>] [--sync-script <target.js>] [--skip-runtime-init]
+//   node tools/bootstrap-local.mjs [--client universal|flclash|verge] [--client-data-dir <path>] [--sync-script <target.js>] [--skip-runtime-init]
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -15,8 +17,8 @@ const argVal = (flag) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : null;
 };
 
-const flclashDir = argVal('--flclash-data-dir')
-  || (process.env.APPDATA ? path.join(process.env.APPDATA, 'com.follow', 'clash') : null);
+const requestedClient = argVal('--client');
+const explicitClientDir = argVal('--client-data-dir') || argVal('--flclash-data-dir');
 const syncScriptPath = argVal('--sync-script');
 const skipRuntimeInit = args.includes('--skip-runtime-init');
 
@@ -32,20 +34,39 @@ if (!fs.existsSync(yamlPkg)) {
   process.exit(1);
 }
 
-// 2. Initialize runtime.json from subscriptions.local.json if missing (or when explicitly requested)
+// 2. Auto-discover any installed Mihomo-based client controller
+const { discoverLocalControllers } = await import('../mihomo-smart-ha/src/core/discovery.mjs');
+const { detected } = await discoverLocalControllers();
+const primaryDetected = detected[0] || null;
+if (detected.length) {
+  console.log('[DETECT] Discovered local Mihomo controller(s):');
+  for (const d of detected) {
+    console.log(`  - client=${d.client} url=${d.controllerUrl} hasSecret=${d.hasSecret} config=${d.configPath}`);
+  }
+} else {
+  console.log('[DETECT] No local Mihomo client config auto-discovered yet (you can set controllerUrl manually in subscriptions.local.json or Web UI).');
+}
+
+// 3. Initialize runtime.json from subscriptions.local.json if missing
+let effectiveClient = requestedClient || primaryDetected?.client || 'universal';
 if (!skipRuntimeInit && !fs.existsSync(runtimeJsonPath)) {
   if (!fs.existsSync(subsLocalPath)) {
     console.error('[ERROR] Missing subscriptions.local.json (copy from subscriptions.local.example.json and fill in your URLs).');
     process.exit(1);
   }
   const subCfg = JSON.parse(fs.readFileSync(subsLocalPath, 'utf8'));
+  if (!requestedClient && subCfg.client) effectiveClient = subCfg.client;
+  const controllerUrl = (!subCfg.controllerUrl || subCfg.controllerUrl === 'auto')
+    ? (primaryDetected?.controllerUrl || 'http://127.0.0.1:9097')
+    : subCfg.controllerUrl;
+  const secret = (subCfg.controllerUrl === 'auto' && !subCfg.secret && primaryDetected)
+    ? (primaryDetected.secretValue || '')
+    : (subCfg.secret || '');
+
   const { createDefaultConfig, SCENARIO_IDS } = await import('../mihomo-smart-ha/src/contracts.mjs');
   const cfg = createDefaultConfig({
     mode: subCfg.mode || 'active',
-    mihomo: {
-      controllerUrl: subCfg.controllerUrl || 'http://127.0.0.1:9090',
-      secret: subCfg.secret || '',
-    },
+    mihomo: { controllerUrl, secret },
     filters: {
       hkRegex: '(?:香港|🇭🇰|Hong[ ._\\-\u00A0]*Kong|(?:^|[^A-Za-z])(?:HKG|HK)(?:[^A-Za-z]|$)|马来西亚|马来|🇲🇾|Malaysia|(?:^|[^A-Za-z])(?:MYS|MY)(?:[^A-Za-z]|$))',
     },
@@ -57,12 +78,12 @@ if (!skipRuntimeInit && !fs.existsSync(runtimeJsonPath)) {
   });
   fs.mkdirSync(dataDir, { recursive: true });
   fs.writeFileSync(runtimeJsonPath, JSON.stringify({ schemaVersion: 1, config: cfg }, null, 2), 'utf8');
-  console.log('[OK] Initialized', runtimeJsonPath);
+  console.log(`[OK] Initialized ${runtimeJsonPath} (controller=${controllerUrl})`);
 } else if (fs.existsSync(runtimeJsonPath)) {
   console.log('[OK] Using existing', runtimeJsonPath);
 }
 
-// 3. Warn if gcp-landing.local.json is missing (still allowed for airport-only mode)
+// 4. Check gcp-landing.local.json
 if (fs.existsSync(gcpLocalPath)) {
   const gcp = JSON.parse(fs.readFileSync(gcpLocalPath, 'utf8'));
   console.log(`[OK] Found gcp-landing.local.json (${gcp.name || 'GCP Landing'}, port ${gcp.port || 443})`);
@@ -70,10 +91,11 @@ if (fs.existsSync(gcpLocalPath)) {
   console.warn('[WARN] gcp-landing.local.json not found — building without dedicated GCP landing node.');
 }
 
-// 4. Pre-seed 11 ruleset cache files into FlClash data dir if present
+// 5. Pre-seed 11 ruleset cache files into detected client data dir (or explicit --client-data-dir)
+const clientDataDir = explicitClientDir || (primaryDetected ? path.dirname(primaryDetected.configPath) : null);
 const rulesetSrc = path.join(ROOT, 'ruleset-cache');
-if (flclashDir && fs.existsSync(flclashDir) && fs.existsSync(rulesetSrc)) {
-  const rulesetDst = path.join(flclashDir, 'ruleset');
+if (clientDataDir && fs.existsSync(clientDataDir) && fs.existsSync(rulesetSrc)) {
+  const rulesetDst = path.join(clientDataDir, 'ruleset');
   fs.mkdirSync(rulesetDst, { recursive: true });
   let copied = 0;
   for (const name of fs.readdirSync(rulesetSrc)) {
@@ -86,13 +108,15 @@ if (flclashDir && fs.existsSync(flclashDir) && fs.existsSync(rulesetSrc)) {
   console.log(`[OK] Ruleset cache checked in ${rulesetDst} (seeded ${copied} missing files)`);
 }
 
-// 5. Rebuild unified FlClash override scripts
-execFileSync(process.execPath, [path.join(ROOT, 'tools', 'rebuild-flclash-script.mjs'), '--data-dir', dataDir], {
-  stdio: 'inherit',
-});
+// 6. Rebuild unified Mihomo override scripts
+execFileSync(process.execPath, [
+  path.join(ROOT, 'tools', 'rebuild-flclash-script.mjs'),
+  '--client', effectiveClient,
+  '--data-dir', dataDir,
+], { stdio: 'inherit' });
 
-// 6. Dry-run validate generated script in Node VM
-const builtScript = path.join(ROOT, 'flclash-scripts', 'smart-ha-complete-with-play-reject.flclash.js');
+// 7. Dry-run validate generated universal override script in Node VM
+const builtScript = path.join(ROOT, 'flclash-scripts', 'smart-ha-complete-with-play-reject.override.js');
 const ctx = vm.createContext({});
 vm.runInContext(fs.readFileSync(builtScript, 'utf8'), ctx);
 const sample = ctx.main({
@@ -107,6 +131,7 @@ const sample = ctx.main({
 const aiGroup = sample['proxy-groups'].find((g) => g.name === '🤖 AI专线-高可用');
 const entryGroup = sample['proxy-groups'].find((g) => g.name === '🚀 场景总入口');
 const dailyGroup = sample['proxy-groups'].find((g) => g.name === '⚡ 日常非港-最低延迟');
+console.log('[VERIFY] Target client profile:', effectiveClient);
 console.log('[VERIFY] Entry default:', entryGroup?.proxies?.[0]);
 console.log('[VERIFY] AI group top-2:', aiGroup?.proxies?.slice(0, 2));
 console.log('[VERIFY] Daily group contains GCP?:', dailyGroup?.proxies?.some((n) => n.includes('GCP')));
@@ -120,6 +145,6 @@ if (syncScriptPath) {
 
 console.log('\nNext steps:');
 console.log('  1. Enable autostart: node mihomo-smart-ha/bin/cli.mjs autostart on --data-dir mihomo-smart-ha/data/runtime');
-console.log('  2. Import subscription URL in FlClash: http://127.0.0.1:17890/sub/all');
-console.log('  3. Attach flclash-scripts/smart-ha-complete-with-play-reject.flclash.js as FlClash override script');
+console.log('  2. Import subscription URL in your Mihomo client: http://127.0.0.1:17890/sub/all');
+console.log('  3. Attach flclash-scripts/smart-ha-complete-with-play-reject.override.js as JS override / global extension script');
 console.log('  4. Open SmartHA Web UI: http://127.0.0.1:17890/');

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Regenerates unified FlClash JS override scripts (SmartHA + base DNS/Sniffer/Rule-Sets)
-// Usage: node tools/rebuild-flclash-script.mjs [--data-dir ./mihomo-smart-ha/data/runtime]
+// Regenerates unified Mihomo / Clash Meta JS override scripts
+// (works with Clash Verge Rev, FlClash, Mihomo Party, Clash Nyanpasu, and any Mihomo client supporting main(config)).
+// Usage:
+//   node tools/rebuild-flclash-script.mjs [--client universal|flclash|verge] [--data-dir ./mihomo-smart-ha/data/runtime]
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -8,10 +10,17 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
-const dataDirIdx = args.indexOf('--data-dir');
-const dataDir = dataDirIdx >= 0 && args[dataDirIdx + 1]
-  ? path.resolve(args[dataDirIdx + 1])
-  : path.join(ROOT, 'mihomo-smart-ha', 'data', 'runtime');
+const argVal = (flag, fallback = null) => {
+  const i = args.indexOf(flag);
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
+};
+
+const dataDir = path.resolve(argVal('--data-dir', path.join(ROOT, 'mihomo-smart-ha', 'data', 'runtime')));
+const clientType = argVal('--client', 'universal');
+if (!['universal', 'flclash', 'verge'].includes(clientType)) {
+  console.error(`Unsupported --client "${clientType}". Use universal, flclash, or verge.`);
+  process.exit(1);
+}
 
 const cliPath = path.join(ROOT, 'mihomo-smart-ha', 'bin', 'cli.mjs');
 const scriptsDir = path.join(ROOT, 'flclash-scripts');
@@ -50,7 +59,7 @@ function pinLocalPlayRejectRules(rules) {
 `.trim();
 
 function exportSmartHa(extraArgs = []) {
-  return execFileSync(process.execPath, [cliPath, 'export-override', '--client', 'flclash', '--data-dir', dataDir, ...extraArgs], {
+  return execFileSync(process.execPath, [cliPath, 'export-override', '--client', clientType, '--data-dir', dataDir, ...extraArgs], {
     encoding: 'utf8',
     maxBuffer: 10 * 1024 * 1024,
   });
@@ -64,8 +73,9 @@ function composeUnified(smartHaJs, { withPlayReject = false, label = 'companion 
   if (renamed === smartHaJs) {
     throw new Error('Failed to locate main(config, profileName) in exported SmartHA script');
   }
-  const header = `// Unified FlClash Override Script (${label})${withPlayReject ? ' + Play.GoogleAPIs Process Reject' : ''}\n` +
-    '// Combines Mihomo Smart HA (3 HA scenarios + AI/Sub rules + legacy select hide) AND Base DNS/Sniffer/AdBlock/CN-Direct 11 Rule-Sets.\n';
+  const header = `// Unified Mihomo Override Script (${label} | client: ${clientType})${withPlayReject ? ' + Play.GoogleAPIs Process Reject' : ''}\n` +
+    '// Works with Clash Verge Rev, FlClash, Mihomo Party, Clash Nyanpasu, and any Mihomo (Clash Meta) client supporting main(config).\n' +
+    '// Combines Mihomo Smart HA (3 HA scenarios + AI/Sub rules + GCP dialer-proxy) AND Base DNS/Sniffer/AdBlock/CN-Direct 11 Rule-Sets.\n';
   const entry = withPlayReject
     ? `${playRejectBlock}\n\nfunction main(config, profileName) {\n  const step1 = smartHaMain(config, profileName);\n  const step2 = applySmartHaBaseEnhancement(step1);\n  step2.rules = pinLocalPlayRejectRules(step2.rules);\n  return step2;\n}\n`
     : `function main(config, profileName) {\n  const step1 = smartHaMain(config, profileName);\n  return applySmartHaBaseEnhancement(step1);\n}\n`;
@@ -75,21 +85,19 @@ function composeUnified(smartHaJs, { withPlayReject = false, label = 'companion 
 const smartHaOnly = exportSmartHa();
 const smartHaStandalone = exportSmartHa(['--standalone']);
 
-fs.writeFileSync(path.join(scriptsDir, 'smart-ha-only.flclash.js'), smartHaOnly, 'utf8');
-fs.writeFileSync(
-  path.join(scriptsDir, 'smart-ha-complete.flclash.js'),
-  composeUnified(smartHaOnly, { withPlayReject: false, label: 'Desktop FlClash + Companion /sub/all' }),
-  'utf8'
-);
-fs.writeFileSync(
-  path.join(scriptsDir, 'smart-ha-complete-with-play-reject.flclash.js'),
-  composeUnified(smartHaOnly, { withPlayReject: true, label: 'Desktop FlClash + Companion /sub/all' }),
-  'utf8'
-);
-fs.writeFileSync(
-  path.join(scriptsDir, 'smart-ha-complete.standalone.flclash.js'),
-  composeUnified(smartHaStandalone, { withPlayReject: false, label: 'Standalone No-Daemon Mode (contains subscription URLs)' }),
-  'utf8'
-);
+const completeJs = composeUnified(smartHaOnly, { withPlayReject: false, label: 'Mihomo Client + Companion /sub/all' });
+const completePlayRejectJs = composeUnified(smartHaOnly, { withPlayReject: true, label: 'Mihomo Client + Companion /sub/all' });
+const standaloneJs = composeUnified(smartHaStandalone, { withPlayReject: false, label: 'Standalone No-Daemon Mode (contains subscription URLs)' });
 
-console.log('Rebuilt FlClash scripts in', scriptsDir);
+// Client-agnostic output names (recommended)
+fs.writeFileSync(path.join(scriptsDir, 'smart-ha-complete.override.js'), completeJs, 'utf8');
+fs.writeFileSync(path.join(scriptsDir, 'smart-ha-complete-with-play-reject.override.js'), completePlayRejectJs, 'utf8');
+fs.writeFileSync(path.join(scriptsDir, 'smart-ha-complete.standalone.override.js'), standaloneJs, 'utf8');
+
+// Legacy FlClash aliases kept for backwards compatibility
+fs.writeFileSync(path.join(scriptsDir, 'smart-ha-only.flclash.js'), smartHaOnly, 'utf8');
+fs.writeFileSync(path.join(scriptsDir, 'smart-ha-complete.flclash.js'), completeJs, 'utf8');
+fs.writeFileSync(path.join(scriptsDir, 'smart-ha-complete-with-play-reject.flclash.js'), completePlayRejectJs, 'utf8');
+fs.writeFileSync(path.join(scriptsDir, 'smart-ha-complete.standalone.flclash.js'), standaloneJs, 'utf8');
+
+console.log(`Rebuilt unified override scripts (client=${clientType}) in`, scriptsDir);

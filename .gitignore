@@ -8,8 +8,9 @@ subscriptions.local.json
 .env
 .env.*
 
-# Generated FlClash scripts (contain local GCP IP/UUID/Reality keys or subscription URLs)
+# Generated client override scripts (contain local GCP IP/UUID/Reality keys or subscription URLs)
 flclash-scripts/*.flclash.js
+flclash-scripts/*.override.js
 
 # SmartHA runtime data (contains subscription URLs, node IPs, tokens, logs, caches)
 mihomo-smart-ha/data/runtime/
