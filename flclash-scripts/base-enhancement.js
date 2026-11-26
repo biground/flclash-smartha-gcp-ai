@@ -6,8 +6,8 @@ function applySmartHaBaseEnhancement(config) {
   const ai = groups.has('🤖 AI专线-高可用') ? '🤖 AI专线-高可用' : 'PROXY';
   const entry = groups.has('🚀 场景总入口') ? '🚀 场景总入口' : 'PROXY';
 
-  // Hard-exclude Malaysia nodes (frequently GeoIP-poisoned to CN by Google APIs) from AI groups
-  const aiExcludedRegionRe = /(?:马来西亚|马来|🇲🇾|Malaysia|(?:^|[^A-Za-z])(?:MYS|MY)(?:[^A-Za-z]|$))/i;
+  // Hard-exclude Malaysia and ultra-cheap 0.01x/0.1x nodes (heavily GeoIP-poisoned to CN by Google APIs) from AI groups
+  const aiExcludedRegionRe = /(?:马来西亚|马来|🇲🇾|Malaysia|(?:^|[^A-Za-z])(?:MYS|MY)(?:[^A-Za-z]|$)|0\.01x|0\.1x)/i;
   if (Array.isArray(config['proxy-groups'])) {
     for (const group of config['proxy-groups']) {
       if (!group || typeof group.name !== 'string') continue;
@@ -90,8 +90,8 @@ function applySmartHaBaseEnhancement(config) {
       if (aiAutoGroup && Array.isArray(aiAutoGroup.proxies)) {
         aiAutoGroup.type = 'fallback';
         aiAutoGroup.proxies = [landingName, ...aiAutoGroup.proxies.filter((n) => n !== landingName)];
-        aiAutoGroup.url = 'https://gemini.google.com/';
-        aiAutoGroup['expected-status'] = '200-204';
+        aiAutoGroup.url = 'https://daily-cloudcode-pa.googleapis.com/';
+        aiAutoGroup['expected-status'] = '200-499';
         aiAutoGroup.interval = 180;
         delete aiAutoGroup.tolerance;
       }

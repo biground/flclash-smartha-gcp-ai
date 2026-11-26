@@ -411,7 +411,7 @@ export class SmartHaEngine {
     })));
   }
 
-  async probeNodeTargets(node, targets) {
+  async probeNodeTargets(node, targets, { allowQuarantine = true } = {}) {
     const delays = [];
     const errors = [];
     node.targetVerified = true;
@@ -440,9 +440,11 @@ export class SmartHaEngine {
       node.score = null;
       node.consecutiveFailures += 1;
       node.lastFailureReason = errors.join('; ');
-      if (node.consecutiveFailures >= h.failureThreshold) {
+      if (allowQuarantine && node.consecutiveFailures >= h.failureThreshold) {
         const cooldown = Math.min(h.maxCooldownSec, h.baseCooldownSec * 2 ** Math.min(1024, node.consecutiveFailures - h.failureThreshold));
         node.quarantinedUntil = iso(this.now() + cooldown * 1000);
+      } else if (!allowQuarantine) {
+        node.quarantinedUntil = null;
       }
     }
   }
@@ -593,7 +595,8 @@ export class SmartHaEngine {
         const preferredNodes = candidates.filter(node => preferredRe.test(node.name) && !this.isGeoBlocked(node.name, started));
         if (preferredNodes.length > 0 && scene.skipFallbackProbesWhenPreferredHealthy !== false) {
           const targets = probeTargets(this.config, id);
-          await mapLimit(preferredNodes.map(node => () => this.probeNodeTargets(node, targets)), this.config.mihomo.probeConcurrency);
+          // Dedicated preferred landing (GCP) is never put into multi-minute quarantine so it recovers immediately next cycle.
+          await mapLimit(preferredNodes.map(node => () => this.probeNodeTargets(node, targets, { allowQuarantine: false })), this.config.mihomo.probeConcurrency);
           const preferredHealthy = preferredNodes.some(node => node.healthy && !quarantined(node, this.now()));
           if (preferredHealthy) {
             status.landingMode = 'gcp-primary';
