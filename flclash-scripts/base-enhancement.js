@@ -177,7 +177,7 @@ function applySmartHaBaseEnhancement(config) {
       ...preservedSmartHaRules,
       'RULE-SET,awavenue-ads,REJECT',
       'RULE-SET,category-ads-all,REJECT',
-      `RULE-SET,overseas-ai,${ai}`,
+      `RULE-SET,overseas-ai,${daily}`,
       `DOMAIN-SUFFIX,googleapis.cn,${daily}`,
       `DOMAIN-SUFFIX,google.cn,${daily}`,
       `DOMAIN-SUFFIX,xn--ngstr-lra8j.com,${daily}`,
@@ -189,7 +189,7 @@ function applySmartHaBaseEnhancement(config) {
       'RULE-SET,cn,DIRECT',
       'RULE-SET,cn-ip,DIRECT,no-resolve',
       'GEOIP,CN,DIRECT,no-resolve',
-      `MATCH,${entry}`,
+      `MATCH,${daily}`,
     ]),
   ];
   return config;
