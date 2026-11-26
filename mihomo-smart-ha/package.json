@@ -1,0 +1,24 @@
+{
+  "name": "mihomo-smart-ha",
+  "version": "0.1.0",
+  "description": "Cross-client Smart High-Availability Node Selector & Override Companion for Clash Verge / FlClash (Mihomo)",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "bin": {
+    "mihomo-smart-ha": "./bin/cli.mjs"
+  },
+  "scripts": {
+    "start": "node ./bin/cli.mjs",
+    "test": "node --import ./test/helpers/fixture-network-guard.mjs --test test/*.test.mjs",
+    "test:override": "node --import ./test/helpers/fixture-network-guard.mjs --test test/override.test.mjs",
+    "test:core": "node --import ./test/helpers/fixture-network-guard.mjs --test test/core.test.mjs",
+    "test:server": "node --import ./test/helpers/fixture-network-guard.mjs --test test/server.test.mjs",
+    "test:e2e": "node --import ./test/helpers/fixture-network-guard.mjs --test test/e2e.test.mjs"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

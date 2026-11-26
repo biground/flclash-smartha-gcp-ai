@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Smart HA · 本地控制台</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top"><span class="brand-icon">S<span>↗</span></span><span>SMART HA<small>本地高可用控制台</small></span></a>
+      <nav aria-label="页面导航"><a href="#subscriptions">订阅</a><a href="#ai">AI 专线</a><a href="#daily">日常网络</a><a href="#setup">接入向导</a></nav>
+      <div class="connection"><span id="connection-dot" class="status-dot"></span><span id="connection-label">正在连接</span></div>
+    </div>
+  </header>
+
+  <main id="top" class="page">
+    <div class="page-heading">
+      <div><p class="eyebrow">LOCAL CONTROL / 本地控制</p><h1>让连接，<span>始终有路可走。</span></h1><p class="subtitle">三个场景，一套高可用策略。状态和配置都留在你的本机。</p></div>
+      <button class="button primary" id="probe-all" type="button"><span>↻</span> 立即无损测活</button>
+    </div>
+
+    <section class="mode-panel" aria-labelledby="mode-heading">
+      <div class="mode-intro"><div class="mode-icon">◎</div><div><p class="eyebrow" id="mode-heading">运行模式</p><strong id="mode-title">正在读取运行模式…</strong><p id="mode-description">探测期间不会切换节点或中断连接。</p></div></div>
+      <div class="mode-actions" role="group" aria-label="切换运行模式">
+        <button type="button" class="mode-button" data-mode="dry-run">🛡️ 只读演练<span>不改当前节点</span></button>
+        <button type="button" class="mode-button" data-mode="active">⚡ 自动高可用接管<span>自动切换专属策略组</span></button>
+      </div>
+    </section>
+
+    <section class="controller-panel" aria-labelledby="controller-heading">
+      <div class="section-title compact"><div><p class="eyebrow">CONTROLLER</p><h2 id="controller-heading">控制器连接</h2></div><button class="button subtle" id="discover" type="button">🔍 自动识别并导入（免输密钥）</button></div>
+      <form id="controller-form" class="controller-fields">
+        <label>控制器地址<input id="controller-url" type="url" placeholder="http://127.0.0.1:9097" required></label>
+        <label>控制器密钥<input id="controller-secret" type="password" autocomplete="new-password" placeholder="未设置"><small class="secret-hint">自动导入会直接读取本机客户端配置中的密钥，无需手动查找；仅在自定义远程/便携版时才需手填。</small></label>
+        <label class="check clear-secret"><input id="clear-secret" type="checkbox"> 清除已保存密钥</label>
+        <button class="button dark" type="submit">保存连接</button>
+      </form>
+      <div id="discover-result" class="inline-note" aria-live="polite">自动导入只读取本机客户端配置，密钥不会发送到浏览器。</div>
+      <div id="discovery-choices" class="discovery-choices" aria-label="选择要导入的客户端配置"></div>
+    </section>
+
+    <div class="section-heading"><div><p class="eyebrow">YOUR SCENARIOS / 场景策略</p><h2>按用途，分别守护</h2></div><p>节点状态每 10 秒刷新 <span class="sep">·</span> <span id="last-update">尚未获取状态</span></p></div>
+
+    <section class="scenario-card" id="subscriptions" aria-labelledby="subscriptions-title">
+      <div class="scenario-head"><div class="scenario-mark blue">01</div><div class="scenario-title"><p class="eyebrow">SUBSCRIPTION RELAY</p><h2 id="subscriptions-title">订阅更新高可用</h2><p>为订阅更新单独选路，失败时保留最近一次可用结果。</p></div><div class="current-node"><span>当前优选节点</span><strong id="sub-current">—</strong><small id="sub-recommended">推荐 —</small></div></div>
+      <div class="card-body">
+        <div class="merged-relay" role="region" aria-label="多机场合体订阅">
+          <div><strong>🔗 多机场合体订阅地址</strong><code id="merged-relay-url"></code><p>多个已启用机场合为一个订阅；每家独立保留可用缓存。请先保存订阅源。</p></div>
+          <div class="merged-actions"><button class="button dark" id="copy-merged-relay" type="button">一键复制</button><button class="button subtle" id="test-merged-relay" type="button">测试合体</button></div>
+          <p id="merged-relay-status" aria-live="polite">支持原生 YAML 与分享链接订阅混合使用。</p>
+        </div>
+        <div class="block-heading"><div><h3>订阅源</h3><p>保存后，将代拉地址填入客户端订阅地址。</p></div><button class="button subtle" id="add-subscription" type="button">＋ 添加订阅</button></div>
+        <form id="subscriptions-form"><div id="subscription-list" class="subscription-list"></div><div class="form-footer"><span class="hint">订阅 URL 仅保存在本机配置中。</span><button class="button dark" type="submit">保存订阅源</button></div></form>
+        <div class="inset"><div class="block-heading"><div><h3>候选节点健康度</h3><p>单节点探测不改变正在使用的节点。</p></div><button class="text-button probe-scenario" data-scenario="sub_update" type="button">测活此场景 ↗</button></div><div id="sub-candidates" class="candidate-chips empty">暂无探测数据</div></div>
+      </div>
+    </section>
+
+    <section class="scenario-card" id="ai" aria-labelledby="ai-title">
+      <div class="scenario-head"><div class="scenario-mark violet">02</div><div class="scenario-title"><p class="eyebrow">AGY / CODEX</p><h2 id="ai-title">AI 专线高可用 <span class="tag">纯域名分流</span></h2><p>为 AGY、Codex 与自定义反代保留一条稳定通路。</p></div><div class="current-node"><span>当前选中</span><strong id="ai-current">—</strong><small id="ai-recommended">推荐 —</small></div></div>
+      <div class="card-body two-column">
+        <form id="ai-form" class="stack">
+          <div><h3>域名规则</h3><p class="hint">仅按目标域名 / RULE-SET 分流，不使用进程规则。</p></div>
+          <div class="checks"><label class="check"><input id="agy-preset" type="checkbox"> AGY / Gemini 内置域名</label><label class="check"><input id="codex-preset" type="checkbox"> Codex / OpenAI 内置域名</label></div>
+          <label>自定义反代 / CPA 域名 <span class="label-hint">每行一条</span><textarea id="custom-domains" rows="4" placeholder="cpa.example.com&#10;relay.example.com"></textarea></label>
+          <div class="field-pair"><label>主测活 URL<input id="ai-probe-url" type="url" required></label><label>副测活 URL<input id="ai-secondary-url" type="url"></label></div>
+          <div><button class="button dark" type="submit">保存 AI 专线</button></div>
+        </form>
+        <div class="inset score-panel"><div class="block-heading"><div><h3>专线节点评分</h3><p>评分与推荐结果由运行时策略提供。</p></div><button class="text-button probe-scenario" data-scenario="ai_agy_codex" type="button">测活 ↗</button></div><div class="table-wrap"><table><thead><tr><th>节点</th><th>状态</th><th>延迟</th><th>评分</th></tr></thead><tbody id="ai-candidates"><tr><td colspan="4" class="empty">暂无探测数据</td></tr></tbody></table></div></div>
+      </div>
+    </section>
+
+    <section class="scenario-card" id="daily" aria-labelledby="daily-title">
+      <div class="scenario-head"><div class="scenario-mark amber">03</div><div class="scenario-title"><p class="eyebrow">EVERYDAY ROUTING</p><h2 id="daily-title">日常非港最低延迟</h2><p>排除香港节点，结合平滑延迟与防抖策略稳健选路。</p></div><div class="current-node"><span>当前选中</span><strong id="daily-current">—</strong><small id="daily-recommended">推荐 —</small></div></div>
+      <div class="card-body">
+        <form id="daily-form" class="daily-fields">
+          <label class="regex-field">香港剔除正则<input id="hk-regex" type="text" required spellcheck="false"></label>
+          <label>最低改善 <span class="label-hint">ms</span><input id="min-improvement" type="number" min="0" max="600000" step="any" required></label>
+          <label>改善比例 <span class="label-hint">0–1</span><input id="min-ratio" type="number" min="0" max="1" step="0.01" required></label>
+          <label>失败阈值 <span class="label-hint">次</span><input id="failure-threshold" type="number" min="1" max="100" step="1" required></label>
+          <label>延迟容差 <span class="label-hint">ms</span><input id="tolerance" type="number" min="0" max="600000" step="any" required></label>
+          <button class="button dark" type="submit">保存策略</button>
+        </form>
+        <div class="block-heading table-heading"><div><h3>全部候选节点</h3><p>EWMA 平滑延迟反映近期趋势；冷却中的节点会暂时隔离。</p></div><button class="text-button probe-scenario" data-scenario="daily_non_hk" type="button">测活此场景 ↗</button></div>
+        <div class="table-wrap"><table><thead><tr><th>节点</th><th>地区</th><th>状态</th><th>上次延迟</th><th>EWMA 延迟</th><th>连续失败</th><th>熔断冷却</th></tr></thead><tbody id="daily-candidates"><tr><td colspan="7" class="empty">暂无探测数据</td></tr></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="setup" class="setup-panel" aria-labelledby="setup-title">
+      <label class="check standalone-option"><input id="standalone-override" type="checkbox"> 📱 移动端独立多机场模式（适合 Android FlClash：将已启用的多个订阅内嵌为内核 proxy-providers，手机无需运行后台伴侣；含订阅链接请勿外传）</label>
+      <div class="setup-heading"><div><p class="eyebrow">GET CONNECTED / 快速接入</p><h2 id="setup-title">三步接入你的客户端</h2><p>生成全局扩展脚本，让策略组随订阅更新自动生效。</p></div><div class="setup-actions"><label class="sr-only" for="client-type">选择客户端</label><select id="client-type"><option value="universal">通用脚本</option><option value="verge">Clash Verge Rev</option><option value="flclash">FlClash</option></select><button class="button light" id="copy-override" type="button">复制脚本</button><a class="button outline-light" id="download-override" href="/override.js?client=universal" download="mihomo-smart-ha.override.js">下载 .js ↘</a></div></div>
+      <ol class="steps"><li><span>01</span><strong>生成并复制</strong><p>选择客户端，点击「复制脚本」或下载 JS 文件。</p></li><li><span>02</span><strong>打开脚本设置</strong><p>Clash Verge Rev：订阅 → 全局扩展脚本，右键编辑。<br>FlClash：覆写 → 脚本，添加新脚本。</p></li><li><span>03</span><strong>粘贴并启用</strong><p>粘贴脚本并保存、启用；刷新配置后返回此处查看状态。</p></li></ol>
+    </section>
+    <footer>SMART HA <span>·</span> LOCAL FIRST <span>·</span> 状态仅供本机查看</footer>
+  </main>
+  <div id="notice" class="notice" role="status" aria-live="polite"></div>
+</body>
+</html>

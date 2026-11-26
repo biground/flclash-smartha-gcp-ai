@@ -1,0 +1,14 @@
+{
+  "name": "🛡️ [GCP] 🇺🇸美西专属AI落地",
+  "project": "YOUR_GCP_PROJECT_ID",
+  "zone": "us-west1-b",
+  "instanceName": "ai-landing-usw1",
+  "server": "YOUR_GCP_VM_PUBLIC_IP",
+  "port": 443,
+  "sni": "www.microsoft.com",
+  "uuid": "00000000-0000-4000-8000-000000000000",
+  "privateKey": "ONLY_NEEDED_ON_VM_NEVER_SHARE",
+  "publicKey": "YOUR_REALITY_X25519_PUBLIC_KEY",
+  "shortId": "0123456789abcdef",
+  "egressLimitGiB": 180
+}

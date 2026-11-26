@@ -1,0 +1,1633 @@
+{
+  "version": 1,
+  "kernel": "Mihomo v1.19.34",
+  "legal": [
+    {
+      "id": "r007_normal_groups_rules",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxy-groups:\n  - name: Main\n    type: select\n    proxies: [JP, DIRECT]\nrules:\n  - DOMAIN-SUFFIX,example.com,Main\n  - MATCH,Main\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_block_scalar",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndescription: |\n  first line\n  second line\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_multiline_quoted",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndescription: \"first line\n  second line\"\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_anchor_other_section",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndns: &dns\n  enable: true\nprofile:\n  dns: *dns\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_anchor_proxy_groups",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxy-groups:\n  - name: Main\n    type: select\n    proxies: &members [JP, DIRECT]\n  - name: Backup\n    type: select\n    proxies: *members\nrules:\n  - MATCH,Main\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_anchor_merge",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxy-template: &node {type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxies:\n  - name: JP\n    <<: *node\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_ss_plugin",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQHNzLmludmFsaWQ6NDQzLz9wbHVnaW49djJyYXktcGx1Z2luJTNCbW9kZSUzRHdlYnNvY2tldCNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_vless_query",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAdmxlc3MuaW52YWxpZDo0NDM/ZW5jcnlwdGlvbj1ub25lJnNlY3VyaXR5PXRscyZ0eXBlPXdzJnBhdGg9JTJGd3MjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_vless_ipv6",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAWzo6MV06NDQzP2VuY3J5cHRpb249bm9uZSNJUHY2",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_ss_ipv6",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQFs6OjFdOjQ0My8/cGx1Z2luPXYycmF5LXBsdWdpbiUzQnRscyNJUHY2",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_yaml_ipv6",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: \"::1\", port: 443, cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_trailing_dot_domain",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid., port: 443, cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_empty_dns_null",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndns:\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_null_extra_field",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nsecret:\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_valid_double_escape",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndescription: \"escaped\\echaracter\"\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_normal_groups_rules",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxy-groups:\n  - name: Main\n    type: select\n    proxies: [JP, DIRECT]\nrules:\n  - DOMAIN-SUFFIX,example.com,Main\n  - MATCH,Main\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_block_scalar",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndescription: |\n  first line\n  second line\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_multiline_quoted",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndescription: \"first line\n  second line\"\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_anchor_other_section",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndns: &dns\n  enable: true\nprofile:\n  dns: *dns\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_anchor_proxy_groups",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxy-groups:\n  - name: Main\n    type: select\n    proxies: &members [JP, DIRECT]\n  - name: Backup\n    type: select\n    proxies: *members\nrules:\n  - MATCH,Main\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_anchor_merge",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxy-template: &node {type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxies:\n  - name: JP\n    <<: *node\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ss_plugin",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQHNzLmludmFsaWQ6NDQzLz9wbHVnaW49djJyYXktcGx1Z2luJTNCbW9kZSUzRHdlYnNvY2tldCNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_vless_query",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAdmxlc3MuaW52YWxpZDo0NDM/ZW5jcnlwdGlvbj1ub25lJnNlY3VyaXR5PXRscyZ0eXBlPXdzJnBhdGg9JTJGd3MjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_vless_ipv6",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAWzo6MV06NDQzP2VuY3J5cHRpb249bm9uZSNJUHY2",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ss_ipv6",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQFs6OjFdOjQ0My8/cGx1Z2luPXYycmF5LXBsdWdpbiUzQnRscyNJUHY2",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_yaml_ipv6",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: \"::1\", port: 443, cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_trailing_dot_domain",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid., port: 443, cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_empty_dns_null",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndns:\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_null_extra_field",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nsecret:\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_valid_double_escape",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndescription: \"escaped\\echaracter\"\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ss_plugin_sharelink_matrix",
+      "source": "R009 sharelink_matrix",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQHNzLmludmFsaWQ6NDQzLz9wbHVnaW49djJyYXktcGx1Z2luJTNCbW9kZSUzRHdlYnNvY2tldCNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ss_ipv6_sharelink_matrix",
+      "source": "R009 sharelink_matrix",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQFsyMDAxOmRiODo6MV06NDQzI0pQ",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ss_legacy",
+      "source": "R009 sharelink_matrix",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hkQWMzTXVhVzUyWVd4cFpEbzBORE0=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_vless_query_sharelink_matrix",
+      "source": "R009 sharelink_matrix",
+      "payload": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAdmxlc3MuaW52YWxpZDo0NDM/ZW5jcnlwdGlvbj1ub25lJnNlY3VyaXR5PXRscyZ0eXBlPXdzJnBhdGg9JTJGd3MjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_vless_ipv6_sharelink_matrix",
+      "source": "R009 sharelink_matrix",
+      "payload": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAWzIwMDE6ZGI4OjoxXTo0NDM/ZW5jcnlwdGlvbj1ub25lI0pQ",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_vmess_number",
+      "source": "R009 sharelink_matrix",
+      "payload": "dm1lc3M6Ly9leUp3Y3lJNklrcFFJaXdpWVdSa0lqb2lkbTFsYzNNdWFXNTJZV3hwWkNJc0luQnZjblFpT2pRME15d2lhV1FpT2lKa016UXlaREV4WlMxa05ESTBMVFExT0RNdFlqTTJaUzAxTWpSaFlqRm1NR0ZtWVRRaWZRPT0=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_vmess_string",
+      "source": "R009 sharelink_matrix",
+      "payload": "dm1lc3M6Ly9leUp3Y3lJNklrcFFJaXdpWVdSa0lqb2lkbTFsYzNNdWFXNTJZV3hwWkNJc0luQnZjblFpT2lJME5ETWlMQ0pwWkNJNkltUXpOREprTVRGbExXUTBNalF0TkRVNE15MWlNelpsTFRVeU5HRmlNV1l3WVdaaE5DSjk=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ssr_upper",
+      "source": "R009 sharelink_matrix",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005U2lVMU1BPT0=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ssr_lower",
+      "source": "R009 sharelink_matrix",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005U2lVMU1BPT0=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ssr_upper_escape",
+      "source": "R009 sharelink_matrix",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005VXlVMlEwRT0=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ssr_lower_escape",
+      "source": "R009 sharelink_matrix",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005VXlVMlkwRT0=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_ssr_standard_escaped_padding",
+      "source": "R009 sharelink_matrix",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005VTJ4QkpUTkU=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_anytls",
+      "source": "R009 sharelink_matrix",
+      "payload": "YW55dGxzOi8vZml4dHVyZUBhbnl0bHMuaW52YWxpZDo0NDM/c25pPWV4YW1wbGUuY29tI0pQ",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_mierus",
+      "source": "R009 sharelink_matrix",
+      "payload": "bWllcnVzOi8vdXNlcjpwd0BtaWVydS5pbnZhbGlkP3BvcnQ9NDQzJnByb3RvY29sPVRDUCNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_hy2_realm",
+      "source": "R009 sharelink_matrix",
+      "payload": "aHkyK3JlYWxtOi8vdG9rZW5AaHkuaW52YWxpZDo0NDMvcmVhbG0/YXV0aD1wdyNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_port_443",
+      "source": "R009 introduced_boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_port_double443double",
+      "source": "R009 introduced_boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"443\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_port_single443single",
+      "source": "R009 introduced_boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: '443', cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_1",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "dm1lc3M6Ly9leUp3Y3lJNklrcFFJaXdpYVdRaU9pSmtNelF5WkRFeFpTMWtOREkwTFRRMU9ETXRZak0yWlMwMU1qUmhZakZtTUdGbVlUUWlMQ0poWkdRaU9pSjJiV1Z6Y3k1cGJuWmhiR2xrSWl3aWNHOXlkQ0k2SWpRME15Sjk=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_2",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "c3M6Ly9ZV1Z6T25CM0Bzcy5pbnZhbGlkOjQ0MyNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_3",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0dGemMzZHZjbVJBYzNNdWFXNTJZV3hwWkRvME5ETQ==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_4",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UHc9PQ==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_5",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "dmxlc3M6Ly91c2VyQGhvc3QuaW52YWxpZDo0NDM=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_6",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "dHJvamFuOi8vdXNlckBob3N0LmludmFsaWQ6NDQz",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_7",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "aHlzdGVyaWE6Ly91c2VyQGhvc3QuaW52YWxpZDo0NDM=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_8",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "aHlzdGVyaWEyOi8vdXNlckBob3N0LmludmFsaWQ6NDQz",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_9",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "aHkyOi8vdXNlckBob3N0LmludmFsaWQ6NDQz",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_10",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "dHVpYzovL3VzZXJAaG9zdC5pbnZhbGlkOjQ0Mw==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_share_11",
+      "source": "R005 legal controls / r005-regression",
+      "payload": "c29ja3M1Oi8vdXNlckBob3N0LmludmFsaWQ6NDQz",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_base",
+      "source": "R005 relay_memory.valid",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_minimal_proxy",
+      "source": "R005 regression legal control",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_null_nameserver",
+      "source": "R005 regression legal control",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\ndns:\n  nameserver:\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r005_flow_quoted_name",
+      "source": "R005 regression legal control",
+      "payload": "proxies: [\n {name: \"JP, 01\", type: ss, server: jp.invalid, port: 443}\n]\n\nrules:\n - MATCH,DIRECT\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_1",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dm1lc3M6Ly9leUoySWpvaU1pSXNJbkJ6SWpvaVNsQWlMQ0poWkdRaU9pSjJiV1Z6Y3k1cGJuWmhiR2xrSWl3aWNHOXlkQ0k2SWpRME15SXNJbWxrSWpvaVpETTBNbVF4TVdVdFpEUXlOQzAwTlRnekxXSXpObVV0TlRJMFlXSXhaakJoWm1FMElpd2lZV2xrSWpvaU1DSXNJbTVsZENJNkluZHpJaXdpZEhsd1pTSTZJbTV2Ym1VaUxDSjBiSE1pT2lKMGJITWlMQ0p3WVhSb0lqb2lMM2R6SW4wPQ==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_2",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dm1lc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAdm1lc3MuaW52YWxpZDo0NDM/dHlwZT13cyZzZWN1cml0eT10bHMjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_3",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQHNzLmludmFsaWQ6NDQzLz9wbHVnaW49djJyYXktcGx1Z2luJTNCbW9kZSUzRHdlYnNvY2tldCNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_4",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hkQVd6SXdNREU2WkdJNE9qb3hYVG8wTkRNI0lQdjY=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_5",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005VTJ4Qg==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_6",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAWzIwMDE6ZGI4OjoxXTo0NDM/ZW5jcnlwdGlvbj1ub25lJnNlY3VyaXR5PXRscyZ0eXBlPXdzJnBhdGg9JTJGd3MjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_7",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dHJvamFuOi8vcHdAdHJvamFuLmludmFsaWQ6NDQzP3NlY3VyaXR5PXRscyNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_8",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "aHlzdGVyaWE6Ly9oeS5pbnZhbGlkOjQ0Mz9hdXRoPXB3JnVwbWJwcz0xMCZkb3dubWJwcz0yMCNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_9",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "aHlzdGVyaWEyOi8vcHdAaHkuaW52YWxpZDo0NDM/b2Jmcz1zYWxhbWFuZGVyJm9iZnMtcGFzc3dvcmQ9cHcjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_10",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "aHkyOi8vcHdAaHkuaW52YWxpZCNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_11",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dHVpYzovL2QzNDJkMTFlLWQ0MjQtNDU4My1iMzZlLTUyNGFiMWYwYWZhNDpwd0B0dWljLmludmFsaWQ6NDQzP2Nvbmdlc3Rpb25fY29udHJvbD1iYnIjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_12",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dHVpYzovL3Rva2VuQHR1aWMuaW52YWxpZDo0NDMjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_13",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c29ja3M6Ly9zb2Nrcy5pbnZhbGlkOjEwODAjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_14",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c29ja3M1Oi8vZFhObGNqcHdkd0Bzb2Nrcy5pbnZhbGlkOjEwODAjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_15",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c29ja3M1aDovL3NvY2tzLmludmFsaWQ6MTA4MCNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_share_16",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "aHR0cHM6Ly9odHRwLmludmFsaWQ6ODQ0MyNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_uri_1",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAZG14bGMzTXVhVzUyWVd4cFpEbzBORE0/dHlwZT13cyZlZD0xMjM=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_uri_2",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "aHkyOi8vcHdAaHkuaW52YWxpZDo0NDMsODQ0My04NDQ1P21wb3J0PTQ0MyNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_uri_3",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "aHR0cDovL2h0dHAuaW52YWxpZDo4MCNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r007_uri_4",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "aHR0cHM6Ly9odHRwLmludmFsaWQ6NDQzI0pQ",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r009_cycle",
+      "source": "R009 yaml_url_regex_boundaries.cyclic",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ncycle: &a [*a]\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "port_\"443\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"443\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"443\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"443\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_'443'",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: '443', cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_'443'",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: '443', cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_\"+443\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"+443\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"+443\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"+443\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_\"0443\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"0443\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"0443\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"0443\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_\"0x1bb\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"0x1bb\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"0x1bb\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"0x1bb\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_\"0X1BB\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"0X1BB\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"0X1BB\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"0X1BB\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_\"0o673\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"0o673\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"0o673\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"0o673\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_\"0b110111011\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"0b110111011\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"0b110111011\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"0b110111011\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_\"4_43\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"4_43\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"4_43\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"4_43\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_\"0x_1bb\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"0x_1bb\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"0x_1bb\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"0x_1bb\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "port_\"0_673\"",
+      "source": "R009-B01 structure.decodeInt base 0",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"0_673\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "inline_port_\"0_673\"",
+      "source": "R009-B01 inline provider",
+      "payload": "proxy-providers:\n  local:\n    type: inline\n    payload:\n      - {name: JP, type: ss, server: jp.invalid, port: \"0_673\", cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "core_bool_int_fields",
+      "source": "R009-B01 core YAML scalar schema",
+      "payload": "proxies:\n - {name: JP, type: vmess, server: vmess.invalid, port: \"443\", uuid: d342d11e-d424-4583-b36e-524ab1f0afa4, udp: true, tls: true, alterId: 0}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "weak_int_fields",
+      "source": "R009-B01 optional weak scalar fields",
+      "payload": "proxies:\n - {name: JP, type: vmess, server: vmess.invalid, port: '443', uuid: d342d11e-d424-4583-b36e-524ab1f0afa4, udp: true, tls: true, alterId: '0'}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "numeric_node_name",
+      "source": "R009-B01 structure.decodeString numeric name",
+      "payload": "proxies:\n  - {name: 42, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "unicode_yaml_host",
+      "source": "R009-B01 no DNS whitelist in kernel",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: 日本.example, port: 443, cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "underscore_yaml_host",
+      "source": "R009-B01 no DNS whitelist in kernel",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: node_one.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "hysteria2_realm",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "aHlzdGVyaWEyK3JlYWxtOi8vdG9rZW5AaHkuaW52YWxpZDo0NDMvcmVhbG0/YXV0aD1wdyNKUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "hy2_realm_default",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "aHkyK3JlYWxtOi8vdG9rZW5AaHkuaW52YWxpZC9yZWFsbT9hdXRoPXB3I0pQ",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "anytls_userpass",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "YW55dGxzOi8vdXNlcjpwd0Bhbnl0bHMuaW52YWxpZDo0NDM/c25pPWV4YW1wbGUuY29t",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "mierus_range",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "bWllcnVzOi8vdXNlcjpwd0BtaWVydS5pbnZhbGlkP3BvcnQ9NDAwMC01MDAwJnByb3RvY29sPVRDUA==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "mierus_multi",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "bWllcnVzOi8vdXNlcjpwd0BtaWVydS5pbnZhbGlkP3BvcnQ9NDQzJnByb3RvY29sPVRDUCZwb3J0PTg0NDMmcHJvdG9jb2w9VENQ",
+      "nodeCount": 2,
+      "providerCount": 0
+    },
+    {
+      "id": "mierus_partial",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "bWllcnVzOi8vdXNlcjpwd0BtaWVydS5pbnZhbGlkP3BvcnQ9bm8mcHJvdG9jb2w9VENQJnBvcnQ9ODQ0MyZwcm90b2NvbD1UQ1A=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "ssr_lower_padding",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005VTJ4QkpUTms=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "ssr_query_invalid_utf8",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005SlVaRw==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "ss_plugin_bad_optional_query",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQHNzLmludmFsaWQ6NDQzP3VudXNlZD0lenomcGx1Z2luPXYycmF5LXBsdWdpbiUzQm1vZGUlM0R3ZWJzb2NrZXQjSlA=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "vless_bad_optional_query",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAdmxlc3MuaW52YWxpZDo0NDM/dW51c2VkPSV6eiZ0eXBlPXdzJmVkPTEyMw==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "fragment_space",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "YW55dGxzOi8vcHdAYW55dGxzLmludmFsaWQ6NDQzI0pQIFRva3lv",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "anytls_no_userinfo",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "YW55dGxzOi8vYW55dGxzLmludmFsaWQ6NDQz",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "realm_no_token",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "aHkyK3JlYWxtOi8vaHkuaW52YWxpZC9yZWFsbQ==",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "unicode_uri_host",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "YW55dGxzOi8vcHdA5pel5pysLmV4YW1wbGU6NDQz",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "underscore_uri_host",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "YW55dGxzOi8vcHdAbm9kZV9vbmUuaW52YWxpZDo0NDM=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "ss_partial_decoder",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjPSFnYXJiYWdlQHNzLmludmFsaWQ6NDQz",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "mixed_known_unknown",
+      "source": "R009-B02/B04 converter branches",
+      "payload": "dW5rbm93bjovL2FiYwphbnl0bHM6Ly9wd0Bhbnl0bHMuaW52YWxpZDo0NDMKc3M6Ly9nYXJiYWdl",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "plaintext_sharelinks",
+      "source": "converter.DecodeBase64 plaintext fallback",
+      "payload": "anytls://user:pw@anytls.invalid:443?sni=example.com\nmierus://user:pw@mieru.invalid?port=443&protocol=TCP&port=8443&protocol=TCP",
+      "nodeCount": 3,
+      "providerCount": 0
+    },
+    {
+      "id": "vmess_noncanonical_bits",
+      "source": "R009-B02 Go non-Strict StdEncoding",
+      "payload": "dm1lc3M6Ly9leUp3Y3lJNklrcFFJaXdpWVdSa0lqb2lkbTFsYzNNdWFXNTJZV3hwWkNJc0luQnZjblFpT2pRME15d2lhV1FpT2lKa016UXlaREV4WlMxa05ESTBMVFExT0RNdFlqTTJaUzAxTWpSaFlqRm1NR0ZtWVRRaWZSPT0=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "outer_noncanonical_bits",
+      "source": "R009-B02 outer RawStd/StdEncoding",
+      "payload": "YW55dGxzOi8vdXNlcjpwd0Bhbnl0bHMuaW52YWxpZDo0NDM/c25pPWV4YW1wbGUuY29t",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "ssr_base64_padded",
+      "source": "R009-B02 TryDecodeBase64 four variants",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005U2xBL1dBPT0=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "ssr_base64url_padded",
+      "source": "R009-B02 TryDecodeBase64 four variants",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005U2xBX1dBPT0=",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "ssr_base64_raw",
+      "source": "R009-B02 TryDecodeBase64 four variants",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005U2xBL1dB",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "ssr_base64url_raw",
+      "source": "R009-B02 TryDecodeBase64 four variants",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005U2xBX1dB",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r011_hy2_ports_range",
+      "source": "R011 port hopping v1.19.34 adapter source",
+      "payload": "proxies:\n  - {name: JP, type: hysteria2, server: hy.invalid, ports: \"20000-30000\", password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r011_hy2_ports_range_inline",
+      "source": "R011 port hopping v1.19.34 adapter source",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: hysteria2, server: hy.invalid, ports: \"20000-30000\", password: fixture}]}}",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "r011_hy2_ports_list",
+      "source": "R011 port hopping v1.19.34 adapter source",
+      "payload": "proxies:\n  - {name: JP, type: hysteria2, server: hy.invalid, ports: \"443,8443\", password: fixture}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r011_hy2_ports_list_inline",
+      "source": "R011 port hopping v1.19.34 adapter source",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: hysteria2, server: hy.invalid, ports: \"443,8443\", password: fixture}]}}",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "r011_hy_ports_range",
+      "source": "R011 port hopping v1.19.34 adapter source",
+      "payload": "proxies:\n  - {name: JP, type: hysteria, server: hy.invalid, ports: \"20000-30000\", up: 10 Mbps, down: 20 Mbps}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r011_hy_ports_range_inline",
+      "source": "R011 port hopping v1.19.34 adapter source",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: hysteria, server: hy.invalid, ports: \"20000-30000\", up: 10 Mbps, down: 20 Mbps}]}}",
+      "nodeCount": 0,
+      "providerCount": 1
+    },
+    {
+      "id": "r011_hy_ports_list",
+      "source": "R011 port hopping v1.19.34 adapter source",
+      "payload": "proxies:\n  - {name: JP, type: hysteria, server: hy.invalid, ports: \"443,8443\", up: 10 Mbps, down: 20 Mbps}\n",
+      "nodeCount": 1,
+      "providerCount": 0
+    },
+    {
+      "id": "r011_hy_ports_list_inline",
+      "source": "R011 port hopping v1.19.34 adapter source",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: hysteria, server: hy.invalid, ports: \"443,8443\", up: 10 Mbps, down: 20 Mbps}]}}",
+      "nodeCount": 0,
+      "providerCount": 1
+    }
+  ],
+  "invalid": [
+    {
+      "id": "r007_original_bad_rules",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nrules: [\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r007_original_bad_link",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "c3M6Ly9nYXJiYWdl",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_malformed_later_document",
+      "source": "R007 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\n---\nfoo: bar\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r009_original_bad_rules",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nrules: [\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r009_original_bad_link",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "c3M6Ly9nYXJiYWdl",
+      "reason": "unverified"
+    },
+    {
+      "id": "r009_malformed_later_document",
+      "source": "R009 FINAL_QA payload_compatibility",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\n---\nfoo: bar\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r009_vmess_missing",
+      "source": "R009 sharelink_matrix",
+      "payload": "dm1lc3M6Ly9leUpoWkdRaU9pSjJiV1Z6Y3k1cGJuWmhiR2xrSWl3aWNHOXlkQ0k2SWpRME15Sjk=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_1",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\nrules: [\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r005_yaml_2",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\nrules: {a: [b}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r005_yaml_3",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\nrules: [\"unfinished]\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r005_yaml_4",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\nrules: ['unfinished]\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r005_yaml_5",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\ngarbage without colon\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r005_yaml_6",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\nrules:\n  -\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_7",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\ndns:\n  enhanced-mode: fake-ip\n    bad: indentation\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r005_yaml_8",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 0}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_9",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 65536}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_10",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 1.5}\n",
+      "reason": "app_policy"
+    },
+    {
+      "id": "r005_yaml_11",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_12",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: \"\", type: ss, server: jp.invalid, port: 443}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_13",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: \"\", port: 443}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_14",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, server: jp.invalid, port: 443}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_15",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, port: 443}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_16",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\nproxy-providers: {a: {type: http, url: https://provider.invalid}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r005_yaml_17",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\nrules: [MATCH,DIRECT]\ntrailing garbage\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r005_yaml_18",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: jp.invalid, port: 443}\nrules:\n  -\n  - MATCH,DIRECT\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_19",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: nonsense, server: jp.invalid, port: 443}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_yaml_20",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "proxies:\n  - {name: JP01, type: ss, server: 999.999.999.999, port: 443}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_1",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "c3M6Ly9nYXJiYWdl",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_2",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "dm1lc3M6Ly9leUoySWpvaU1pSjk=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_3",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "dm1lc3M6Ly9nYXJiYWdl",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_4",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "c3NyOi8vZ2FyYmFnZQ==",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_5",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "dm1lc3M6Ly9leUpoWkdRaU9pSjJiV1Z6Y3k1cGJuWmhiR2xrSWl3aWNHOXlkQ0k2SWpRME15Sjk=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_6",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "dmxlc3M6Ly91c2VyQDo0NDM=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_7",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "dHJvamFuOi8vcHdAaG9zdC5pbnZhbGlkOjA=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_8",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "aHkyOi8vcHdAaG9zdC5pbnZhbGlkOjY1NTM2",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_9",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "aHlzdGVyaWE6Ly9ob3N0LmludmFsaWQ=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_10",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "aHlzdGVyaWEyOi8vaG9zdC5pbnZhbGlkOm5v",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_11",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "dHVpYzovL2lkOnB3QGhvc3QuaW52YWxpZA==",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_12",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "c29ja3M1Oi8vaG9zdC5pbnZhbGlkOjA=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_13",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "c3M6Ly9ZV1Z6T25CMw==",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_link_14",
+      "source": "R005 corruption examples / r005-regression",
+      "payload": "c3M6Ly9ZV1Z6T25CM1FHaHZjM1F1YVc1MllXeHBaRG93",
+      "reason": "unverified"
+    },
+    {
+      "id": "r005_exact_bad_rules",
+      "source": "R005 basic_checks.badYaml",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: test}\nrules: [\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r007_credentials_1",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dmxlc3M6Ly9ob3N0LmludmFsaWQ6NDQz",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_credentials_2",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dHJvamFuOi8vaG9zdC5pbnZhbGlkOjQ0Mw==",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_credentials_3",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "aHkyOi8vaG9zdC5pbnZhbGlkOjQ0Mw==",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_credentials_4",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "dHVpYzovL2hvc3QuaW52YWxpZDo0NDM=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_credentials_5",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_credentials_6",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c3NyOi8vV3pJd01ERTZaR0k0T2pveFhUbzBORE02YjNKcFoybHVPbUZsY3kweE1qZ3RZMlppT25Cc1lXbHVPbU5JWXk4Lw==",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_credentials_7",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c3M6Ly9ZV1Z6QHNzLmludmFsaWQ6NDQz",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_credentials_8",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c3M6Ly86cHdAc3MuaW52YWxpZDo0NDM=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_credentials_9",
+      "source": "R007 protocol controls / r007-regression",
+      "payload": "c3M6Ly9hZXMtMTI4LWdjbTpAc3MuaW52YWxpZDo0NDM=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_vmess_missing_ps_id",
+      "source": "R007 B03 VMess rejects",
+      "payload": "dm1lc3M6Ly9leUpoWkdRaU9pSjJiV1Z6Y3k1cGJuWmhiR2xrSWl3aWNHOXlkQ0k2TkRRemZRPT0=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_vmess_numeric_ps",
+      "source": "R007 B03 VMess rejects",
+      "payload": "dm1lc3M6Ly9leUp3Y3lJNk1Td2lZV1JrSWpvaWRtMWxjM011YVc1MllXeHBaQ0lzSW5CdmNuUWlPalEwTXl3aWFXUWlPaUprTXpReVpERXhaUzFrTkRJMExUUTFPRE10WWpNMlpTMDFNalJoWWpGbU1HRm1ZVFFpZlE9PQ==",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_vmess_missing_id",
+      "source": "R007 B03 VMess rejects",
+      "payload": "dm1lc3M6Ly9leUp3Y3lJNklrcFFJaXdpWVdSa0lqb2lkbTFsYzNNdWFXNTJZV3hwWkNJc0luQnZjblFpT2pRME0zMD0=",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_vmess_missing_add",
+      "source": "R007 B03 VMess rejects",
+      "payload": "dm1lc3M6Ly9leUp3Y3lJNklrcFFJaXdpY0c5eWRDSTZORFF6TENKcFpDSTZJbVF6TkRKa01URmxMV1EwTWpRdE5EVTRNeTFpTXpabExUVXlOR0ZpTVdZd1lXWmhOQ0o5",
+      "reason": "unverified"
+    },
+    {
+      "id": "r007_vmess_bad_port",
+      "source": "R007 B03 VMess rejects",
+      "payload": "dm1lc3M6Ly9leUp3Y3lJNklrcFFJaXdpWVdSa0lqb2lkbTFsYzNNdWFXNTJZV3hwWkNJc0luQnZjblFpT2pBc0ltbGtJam9pWkRNME1tUXhNV1V0WkRReU5DMDBOVGd6TFdJek5tVXROVEkwWVdJeFpqQmhabUUwSW4wPQ==",
+      "reason": "unverified"
+    },
+    {
+      "id": "historical_empty",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "",
+      "reason": "unverified"
+    },
+    {
+      "id": "historical_empty_nodes",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "proxies: []",
+      "reason": "app_policy"
+    },
+    {
+      "id": "historical_html",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "<!DOCTYPE html><html><body>502 Bad Gateway</body></html>",
+      "reason": "unverified"
+    },
+    {
+      "id": "historical_error",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "upstream request failed",
+      "reason": "unverified"
+    },
+    {
+      "id": "historical_empty_base64",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "dW5rbm93bjovL2FiYw==",
+      "reason": "unverified"
+    },
+    {
+      "id": "historical_duplicate",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxies: []",
+      "reason": "unverified"
+    },
+    {
+      "id": "historical_custom_tag",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nx: !run evil",
+      "reason": "unverified"
+    },
+    {
+      "id": "historical_exec_tag",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nx: !!js/function function(){}",
+      "reason": "unverified"
+    },
+    {
+      "id": "historical_multiple",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\n---\nfoo: bar",
+      "reason": "unverified"
+    },
+    {
+      "id": "historical_exponential",
+      "source": "R005/R007/R009 payload and YAML boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\na: &a [x,x,x,x,x,x,x,x,x,x]\nb: &b [*a,*a,*a,*a,*a,*a,*a,*a,*a,*a]\nc: [*b,*b,*b,*b,*b,*b,*b,*b,*b,*b]\n",
+      "reason": "app_policy"
+    },
+    {
+      "id": "bad_port_\" 443\"",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \" 443\", cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_inline_port_\" 443\"",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: \" 443\"}]}}",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_port_\"443 \"",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"443 \", cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_inline_port_\"443 \"",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: \"443 \"}]}}",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_port_\"\\t443\"",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"\\t443\", cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_inline_port_\"\\t443\"",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: \"\\t443\"}]}}",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_port_\"4.43\"",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"4.43\", cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_inline_port_\"4.43\"",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: \"4.43\"}]}}",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_port_\"443.0\"",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"443.0\", cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_inline_port_\"443.0\"",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: \"443.0\"}]}}",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_port_1.5",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 1.5, cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "app_policy"
+    },
+    {
+      "id": "bad_inline_port_1.5",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: 1.5}]}}",
+      "reason": "app_policy"
+    },
+    {
+      "id": "bad_port_0",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 0, cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "app_policy"
+    },
+    {
+      "id": "bad_inline_port_0",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: 0}]}}",
+      "reason": "app_policy"
+    },
+    {
+      "id": "bad_port_65536",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 65536, cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "app_policy"
+    },
+    {
+      "id": "bad_inline_port_65536",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: 65536}]}}",
+      "reason": "app_policy"
+    },
+    {
+      "id": "bad_port_\"08\"",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"08\", cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_inline_port_\"08\"",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: \"08\"}]}}",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_port_\"0x_\"",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"0x_\", cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_inline_port_\"0x_\"",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: \"0x_\"}]}}",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_port_\"4__43\"",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"4__43\", cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_inline_port_\"4__43\"",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: \"4__43\"}]}}",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "bad_port_\"0x10000\"",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: \"0x10000\", cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "app_policy"
+    },
+    {
+      "id": "bad_inline_port_\"0x10000\"",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: \"0x10000\"}]}}",
+      "reason": "app_policy"
+    },
+    {
+      "id": "bad_port_true",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: true, cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "bad_inline_port_true",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: true}]}}",
+      "reason": "unverified"
+    },
+    {
+      "id": "bad_port_null",
+      "source": "R009-B01 invalid port boundaries",
+      "payload": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: null, cipher: aes-128-gcm, password: fixture}\n",
+      "reason": "unverified"
+    },
+    {
+      "id": "bad_inline_port_null",
+      "source": "R009-B01 inline invalid port boundaries",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: ss, server: jp.invalid, port: null}]}}",
+      "reason": "unverified"
+    },
+    {
+      "id": "ss_legacy_padded",
+      "source": "Corrected R005 regression control: converter.go uses encRaw.DecodeString, padded legacy authority is skipped",
+      "payload": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0dGemMzZHZjbVJBYzNNdWFXNTJZV3hwWkRvME5ETT0=",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "mierus_missing_ports",
+      "source": "R009 converter explicit skips",
+      "payload": "bWllcnVzOi8vdTpwQGhvc3QuaW52YWxpZD9wcm90b2NvbD1UQ1A=",
+      "reason": "unverified"
+    },
+    {
+      "id": "mierus_mismatch",
+      "source": "R009 converter explicit skips",
+      "payload": "bWllcnVzOi8vdTpwQGhvc3QuaW52YWxpZD9wb3J0PTQ0MyZwb3J0PTg0NDMmcHJvdG9jb2w9VENQ",
+      "reason": "unverified"
+    },
+    {
+      "id": "mierus_bad_int",
+      "source": "R009 converter explicit skips",
+      "payload": "bWllcnVzOi8vdTpwQGhvc3QuaW52YWxpZD9wb3J0PW5vJnByb3RvY29sPVRDUA==",
+      "reason": "unverified"
+    },
+    {
+      "id": "anytls_missing_port",
+      "source": "R009 converter explicit skips",
+      "payload": "YW55dGxzOi8vcHdAaG9zdC5pbnZhbGlk",
+      "reason": "unverified"
+    },
+    {
+      "id": "ssr_bad_escape",
+      "source": "R009 converter explicit skips",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNKbGJXRnlhM005SlhwNg==",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "ssr_semicolon",
+      "source": "R009 converter explicit skips",
+      "payload": "c3NyOi8vYzNOeUxtbHVkbUZzYVdRNk5EUXpPbTl5YVdkcGJqcGhaWE10TVRJNExXTm1ZanB3YkdGcGJqcGpTR012UDNnOWVUdDZQVEU9",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r011_hy2_bad_ports",
+      "source": "R011 v1.19.34 utils ranges",
+      "payload": "proxies:\n - {name: JP, type: hysteria2, server: hy.invalid, ports: \"443-nope\", password: fixture}\n",
+      "reason": "kernel_rejects"
+    },
+    {
+      "id": "r011_hy_bad_ports_inline",
+      "source": "R011 v1.19.34 Hysteria hop parser",
+      "payload": "proxy-providers: {local: {type: inline, payload: [{name: JP, type: hysteria, server: hy.invalid, ports: \"443/nope\", up: 10 Mbps, down: 20 Mbps}]}}",
+      "reason": "app_policy"
+    }
+  ],
+  "reason_legend": {
+    "app_policy": "Rejected by this application to protect LKG; kernel acceptance may vary with other missing adapter fields.",
+    "kernel_rejects": "Pinned v1.19.34 parser/converter rejects the indicated format; not an adapter-runtime certificate.",
+    "unverified": "Kernel outcome not established; rejection is asserted only for this application."
+  },
+  "legal_scope": "Validator and relay controls; some historical YAML examples omit adapter credentials and are structural controls, not proof of kernel adapter construction."
+}

@@ -1,0 +1,20 @@
+{
+  "original_bad_rules": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nrules: [\n",
+  "original_bad_link": "c3M6Ly9nYXJiYWdl",
+  "normal_groups_rules": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxy-groups:\n  - name: Main\n    type: select\n    proxies: [JP, DIRECT]\nrules:\n  - DOMAIN-SUFFIX,example.com,Main\n  - MATCH,Main\n",
+  "block_scalar": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndescription: |\n  first line\n  second line\n",
+  "multiline_quoted": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndescription: \"first line\n  second line\"\n",
+  "anchor_other_section": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndns: &dns\n  enable: true\nprofile:\n  dns: *dns\n",
+  "anchor_proxy_groups": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxy-groups:\n  - name: Main\n    type: select\n    proxies: &members [JP, DIRECT]\n  - name: Backup\n    type: select\n    proxies: *members\nrules:\n  - MATCH,Main\n",
+  "anchor_merge": "proxy-template: &node {type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nproxies:\n  - name: JP\n    <<: *node\n",
+  "ss_plugin": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQHNzLmludmFsaWQ6NDQzLz9wbHVnaW49djJyYXktcGx1Z2luJTNCbW9kZSUzRHdlYnNvY2tldCNKUA==",
+  "vless_query": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAdmxlc3MuaW52YWxpZDo0NDM/ZW5jcnlwdGlvbj1ub25lJnNlY3VyaXR5PXRscyZ0eXBlPXdzJnBhdGg9JTJGd3MjSlA=",
+  "vless_ipv6": "dmxlc3M6Ly9kMzQyZDExZS1kNDI0LTQ1ODMtYjM2ZS01MjRhYjFmMGFmYTRAWzo6MV06NDQzP2VuY3J5cHRpb249bm9uZSNJUHY2",
+  "ss_ipv6": "c3M6Ly9ZV1Z6TFRFeU9DMW5ZMjA2Y0hjQFs6OjFdOjQ0My8/cGx1Z2luPXYycmF5LXBsdWdpbiUzQnRscyNJUHY2",
+  "yaml_ipv6": "proxies:\n  - {name: JP, type: ss, server: \"::1\", port: 443, cipher: aes-128-gcm, password: fixture}\n",
+  "trailing_dot_domain": "proxies:\n  - {name: JP, type: ss, server: jp.invalid., port: 443, cipher: aes-128-gcm, password: fixture}\n",
+  "empty_dns_null": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndns:\n",
+  "null_extra_field": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\nsecret:\n",
+  "valid_double_escape": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\ndescription: \"escaped\\echaracter\"\n",
+  "malformed_later_document": "proxies:\n  - {name: JP, type: ss, server: jp.invalid, port: 443, cipher: aes-128-gcm, password: fixture}\n---\nfoo: bar\n"
+}

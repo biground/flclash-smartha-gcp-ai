@@ -1,0 +1,19 @@
+{
+  "controllerUrl": "http://127.0.0.1:9090",
+  "secret": "",
+  "mode": "active",
+  "subscriptions": [
+    {
+      "id": "airport-a",
+      "name": "AirportA",
+      "url": "https://example.com/your-clash-subscription-url-1",
+      "enabled": true
+    },
+    {
+      "id": "airport-b",
+      "name": "AirportB",
+      "url": "https://example.com/your-clash-subscription-url-2",
+      "enabled": true
+    }
+  ]
+}

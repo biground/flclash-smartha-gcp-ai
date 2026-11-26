@@ -1,0 +1,28 @@
+# === Local secrets, IPs, credentials & runtime state (NEVER COMMIT) ===
+*.local.json
+*.local.yaml
+*.local.yml
+*.local.js
+gcp-landing.local.json
+subscriptions.local.json
+.env
+.env.*
+
+# Generated FlClash scripts (contain local GCP IP/UUID/Reality keys or subscription URLs)
+flclash-scripts/*.flclash.js
+
+# SmartHA runtime data (contains subscription URLs, node IPs, tokens, logs, caches)
+mihomo-smart-ha/data/runtime/
+mihomo-smart-ha/data/*.json
+mihomo-smart-ha/data/*.log
+mihomo-smart-ha/node_modules/
+
+# Migration backups & old personal manifests
+backup-reference/
+MANIFEST.md
+
+# OS / editor noise
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
