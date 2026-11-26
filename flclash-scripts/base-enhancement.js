@@ -83,6 +83,18 @@ function applySmartHaBaseEnhancement(config) {
       if (aiGroup && Array.isArray(aiGroup.proxies)) {
         aiGroup.proxies = [landingName, ...aiGroup.proxies.filter((n) => n !== landingName)];
       }
+      // Make 🤖 自动测速-AI兜底 a strict-priority fallback with GCP landing at index 0,
+      // so even if a client (e.g. FlClash hourly refresh) resets 🤖 AI专线-高可用 to 🤖 自动测速-AI兜底,
+      // traffic still stays 100% on GCP landing with zero exposure window to poisoned airport nodes.
+      const aiAutoGroup = config['proxy-groups'].find((g) => g && g.name === '🤖 自动测速-AI兜底');
+      if (aiAutoGroup && Array.isArray(aiAutoGroup.proxies)) {
+        aiAutoGroup.type = 'fallback';
+        aiAutoGroup.proxies = [landingName, ...aiAutoGroup.proxies.filter((n) => n !== landingName)];
+        aiAutoGroup.url = 'https://gemini.google.com/';
+        aiAutoGroup['expected-status'] = '200-204';
+        aiAutoGroup.interval = 180;
+        delete aiAutoGroup.tolerance;
+      }
       // Keep default MATCH entry pinned to daily (airport), NEVER burning GCP AI egress on general web/video traffic
       const entryGroup = config['proxy-groups'].find((g) => g && g.name === entry);
       if (entryGroup && Array.isArray(entryGroup.proxies) && entryGroup.proxies.includes(daily)) {
