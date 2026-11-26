@@ -521,8 +521,16 @@ export class SmartHaEngine {
       let reason = current?.healthy ? 'better-latency' : 'current-unhealthy-or-unset';
       const restoringNonHk = current?.isHk && best && !best.isHk && (strictDaily || scene.preferNonHk === true);
       const restoringPreferred = Boolean(preferredRe && best && preferredRe.test(best.name) && (!current || !preferredRe.test(current.name)));
+      const retainPreferredOnTransientBlip = Boolean(
+        preferredRe && current && preferredRe.test(current.name) &&
+        !current.healthy && current.consecutiveFailures > 0 && current.consecutiveFailures < this.config.hysteresis.failureThreshold &&
+        !quarantined(current, this.now()) && !this.isGeoBlocked(current.name, this.now())
+      );
       const degraded = strictDaily && current?.isHk;
-      if (restoringPreferred) reason = 'preferred-landing-restored';
+      if (retainPreferredOnTransientBlip) {
+        best = current;
+        reason = 'preferred-landing-transient-hold';
+      } else if (restoringPreferred) reason = 'preferred-landing-restored';
       else if (restoringNonHk) reason = 'non-hk-restored';
       else if (best && current?.healthy && !quarantined(current, this.now()) && !degraded && best.name !== current.name) {
         const improvement = current.ewmaDelayMs - best.ewmaDelayMs;
