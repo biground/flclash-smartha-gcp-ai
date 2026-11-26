@@ -42,6 +42,10 @@ function validateConfig(config) {
       try { if (!['http:', 'https:'].includes(new URL(url).protocol)) throw new Error(); }
       catch { throw new TypeError(`Invalid scenarios.${id} probe URL`); }
     }
+    if (id === SCENARIO_IDS.AI_AGY_CODEX && scene.relayProbeUrl) {
+      try { if (!['http:', 'https:'].includes(new URL(scene.relayProbeUrl).protocol)) throw new Error(); }
+      catch { throw new TypeError('Invalid scenarios.ai_agy_codex.relayProbeUrl'); }
+    }
   }
   return config;
 }
@@ -101,11 +105,15 @@ export class SmartHaEngine {
     this.client = client ?? new MihomoClient(this.config.mihomo);
     this.state = emptyState(this.config);
     this.health = Object.fromEntries(IDS.map(id => [id, Object.create(null)]));
+    this.relayHealth = Object.create(null);
     this.geoBlocked = Object.create(null);
     this.lastAiSwitchAt = 0;
     if (saved) {
       this.state = mergeConfig(this.state, saved.state ?? {});
       this.health = mergeConfig(this.health, saved.health ?? {});
+      if (saved.relayHealth && typeof saved.relayHealth === 'object' && !Array.isArray(saved.relayHealth)) {
+        this.relayHealth = Object.assign(Object.create(null), structuredClone(saved.relayHealth));
+      }
       if (saved.geoBlocked && typeof saved.geoBlocked === 'object' && !Array.isArray(saved.geoBlocked)) {
         this.geoBlocked = Object.assign(Object.create(null), structuredClone(saved.geoBlocked));
       }
@@ -331,10 +339,10 @@ export class SmartHaEngine {
     return closed;
   }
 
-  async persist(config = this.config, state = this.state, health = this.health) {
+  async persist(config = this.config, state = this.state, health = this.health, relayHealth = this.relayHealth) {
     this.sanitizeErrors(state, health, config.mihomo.secret);
     state.geoBlockedNodes = this.getGeoBlockedNodes();
-    if (this.storagePath) await writeAtomic(this.storagePath, JSON.stringify({ schemaVersion: 1, config, state, health, geoBlocked: this.geoBlocked }, null, 2));
+    if (this.storagePath) await writeAtomic(this.storagePath, JSON.stringify({ schemaVersion: 1, config, state, health, relayHealth, geoBlocked: this.geoBlocked }, null, 2));
   }
 
   updateConfig(patch) {
@@ -346,6 +354,7 @@ export class SmartHaEngine {
       const next = validateConfig(mergeConfig(this.config, patch));
       const nextState = this.getState();
       const nextHealth = structuredClone(this.health);
+      let nextRelayHealth = structuredClone(this.relayHealth);
       nextState.mode = next.mode;
       const controllerChanged = next.mihomo.controllerUrl !== this.config.mihomo.controllerUrl || next.mihomo.secret !== this.config.mihomo.secret ||
         next.mihomo.requireTargetVerification !== this.config.mihomo.requireTargetVerification;
@@ -354,14 +363,16 @@ export class SmartHaEngine {
         if (controllerChanged || policyChanged) {
           nextState.scenarios[id] = emptyScene(next.scenarios[id].groupName);
           nextHealth[id] = Object.create(null);
+          if (id === SCENARIO_IDS.AI_AGY_CODEX) nextRelayHealth = Object.create(null);
         }
       }
       if (controllerChanged) nextState.controllerConnected = false;
       nextState.quarantinedNodes = this.quarantineSummary(nextHealth);
-      await this.persist(next, nextState, nextHealth);
+      await this.persist(next, nextState, nextHealth, nextRelayHealth);
       this.config = next;
       this.state = nextState;
       this.health = nextHealth;
+      this.relayHealth = nextRelayHealth;
       this.client = this.injectedClient ?? new MihomoClient(next.mihomo);
       if (this.scheduler) {
         clearInterval(this.scheduler);
@@ -400,6 +411,133 @@ export class SmartHaEngine {
     })));
   }
 
+  async probeNodeTargets(node, targets) {
+    const delays = [];
+    const errors = [];
+    node.targetVerified = true;
+    for (const [index, target] of targets.entries()) {
+      try {
+        const result = await this.client.probeNodeDelay(node.name, { ...target, timeoutMs: this.config.mihomo.probeTimeoutMs });
+        const delay = typeof result === 'number' ? result : result?.delay;
+        if (!Number.isFinite(delay) || delay <= 0) throw new Error('Invalid delay');
+        delays.push(delay);
+        node.targetVerified &&= result?.targetVerified === true;
+      } catch (error) { node.targetVerified = false; errors.push(this.redact(`probe ${index + 1}: ${error.message}`)); }
+    }
+    const h = this.config.hysteresis;
+    if (errors.length === 0) {
+      const delay = Math.max(...delays); // All configured targets must succeed; score the slower target.
+      node.healthy = true;
+      node.lastDelayMs = delay;
+      node.ewmaDelayMs = node.ewmaDelayMs === null ? delay : h.ewmaAlpha * delay + (1 - h.ewmaAlpha) * node.ewmaDelayMs;
+      node.score = node.ewmaDelayMs;
+      node.consecutiveFailures = 0;
+      node.quarantinedUntil = null;
+      node.lastFailureReason = null;
+    } else {
+      node.healthy = false;
+      node.lastDelayMs = null;
+      node.score = null;
+      node.consecutiveFailures += 1;
+      node.lastFailureReason = errors.join('; ');
+      if (node.consecutiveFailures >= h.failureThreshold) {
+        const cooldown = Math.min(h.maxCooldownSec, h.baseCooldownSec * 2 ** Math.min(1024, node.consecutiveFailures - h.failureThreshold));
+        node.quarantinedUntil = iso(this.now() + cooldown * 1000);
+      }
+    }
+  }
+
+  async runAiRelayPhase(proxies, scene, status, infoNodes, hkNodes, preferredRe, started, force, switchErrors) {
+    const groupName = scene.relayGroupName;
+    const probeUrl = scene.relayProbeUrl;
+    if (!groupName || !probeUrl) {
+      delete status.relay;
+      return;
+    }
+    const group = proxies[groupName];
+    if (!group || !Array.isArray(group.all)) {
+      delete status.relay;
+      return;
+    }
+    const prevRelay = status.relay ?? { groupName, probeUrl, currentSelected: null, recommended: null, switchedCount: 0, lastSwitchReason: null, candidates: [] };
+    const currentSelected = typeof group.now === 'string' ? group.now : null;
+    const nodes = [...new Set(group.all)].filter(name => {
+      if (typeof name !== 'string' || infoNodes.has(name) || preferredRe.test(name)) return false;
+      const proxy = proxies[name];
+      const type = proxy?.type?.toLowerCase().replace(/[-_\s]/g, '');
+      return Boolean(type && !NON_EXITS.has(type) && !Array.isArray(proxy.all));
+    });
+    const records = Object.fromEntries(nodes.map(name => [name, {
+      healthy: false, quarantinedUntil: null, consecutiveFailures: 0,
+      lastDelayMs: null, ewmaDelayMs: null, score: null, ...this.relayHealth[name],
+      name, isHk: hkNodes.has(name),
+    }]));
+    this.relayHealth = records;
+    const candidates = Object.values(records);
+    const allQuarantined = candidates.length > 0 && candidates.every(node => quarantined(node, started));
+    const relayTarget = [{ url: probeUrl, expectedStatus: scene.relayExpectedStatus || '204' }];
+    const relayTasks = [];
+    for (const node of candidates) {
+      if (quarantined(node, started) && !force && !allQuarantined) {
+        node.healthy = false;
+        node.score = null;
+        continue;
+      }
+      relayTasks.push(() => this.probeNodeTargets(node, relayTarget));
+    }
+    await mapLimit(relayTasks, this.config.mihomo.probeConcurrency);
+
+    const eligible = candidates
+      .filter(node => node.healthy && !quarantined(node, this.now()))
+      .sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+    let best = eligible[0] ?? null;
+    const current = candidates.find(node => node.name === currentSelected);
+    let reason = current?.healthy ? 'better-latency' : 'current-unhealthy-or-unset';
+    if (best && current?.healthy && !quarantined(current, this.now()) && best.name !== current.name) {
+      const improvement = current.ewmaDelayMs - best.ewmaDelayMs;
+      const h = this.config.hysteresis;
+      if (improvement <= 0 || improvement < h.minImprovementMs || improvement / current.ewmaDelayMs < h.minImprovementRatio) {
+        best = current;
+        reason = 'hysteresis-retain-current';
+      }
+    }
+
+    let finalSelected = currentSelected;
+    let switchedCount = prevRelay.switchedCount ?? 0;
+    let lastSwitchReason = prevRelay.lastSwitchReason ?? null;
+    if (this.config.mode === 'active' && this.cycleApplySwitch && best && best.name !== currentSelected) {
+      if (group.type?.toLowerCase() !== 'selector' || !group.all.includes(best.name)) {
+        switchErrors.push(`ai_relay: dedicated selector unavailable`);
+      } else {
+        try {
+          await this.client.selectGroupProxy(groupName, best.name);
+          finalSelected = best.name;
+          switchedCount += 1;
+          lastSwitchReason = reason;
+          // Flush stale AI sockets only when recovering from an unhealthy relay; avoid cutting healthy streams.
+          if (!current?.healthy) {
+            await this.closeStaleAiConnections({ groupName: scene.groupName, keepNode: null });
+          }
+        } catch (error) { switchErrors.push(this.redact(`ai_relay: ${error.message}`)); }
+      }
+    }
+
+    status.relay = {
+      groupName,
+      probeUrl,
+      currentSelected: finalSelected,
+      recommended: best?.name ?? null,
+      recommendationReason: best ? reason : 'no-healthy-relay',
+      switchedCount,
+      lastSwitchReason,
+      candidates: candidates
+        .map(({ name, isHk, healthy, targetVerified = false, quarantinedUntil, consecutiveFailures, lastDelayMs, ewmaDelayMs, score }) => ({
+          name, isHk, healthy, targetVerified, quarantinedUntil, consecutiveFailures, lastDelayMs, ewmaDelayMs, score,
+        }))
+        .sort((a, b) => (a.score ?? 1e9) - (b.score ?? 1e9) || a.name.localeCompare(b.name)),
+    };
+  }
+
   async cycle(ids, force) {
     const started = this.now();
     this.state.lastError = null;
@@ -419,6 +557,7 @@ export class SmartHaEngine {
     const classified = filterCandidateNodes(Object.keys(proxies), this.config.filters);
     const hkNodes = new Set(classified.hkNodes);
     const infoNodes = new Set(classified.ignoredPseudoNodes);
+    const switchErrors = [];
     const tasks = [];
     for (const id of ids) {
       const scene = this.config.scenarios[id];
@@ -444,6 +583,59 @@ export class SmartHaEngine {
       const preferred = preferNonHk && nonHk.length ? nonHk : candidates;
       const halfOpen = preferred.length > 0 && preferred.every(node => quarantined(node, started));
       const allQuarantined = candidates.length > 0 && candidates.every(node => quarantined(node, started));
+
+      if (id === SCENARIO_IDS.AI_AGY_CODEX) {
+        const preferredRe = scene.preferredNodeRegex ? new RegExp(scene.preferredNodeRegex, 'i') : DEFAULT_AI_PREFERRED_NODE_RE;
+        // Phase 1: Optimize/repair dedicated AI relay (e.g. 🌉 AI前置中转-高可用 -> GCP 204 probe) BEFORE probing GCP landing.
+        await this.runAiRelayPhase(proxies, scene, status, infoNodes, hkNodes, preferredRe, started, force, switchErrors);
+
+        // Phase 2: Fast-path for dedicated preferred landing (e.g. GCP): probe landing first; skip airport AI probes while healthy.
+        const preferredNodes = candidates.filter(node => preferredRe.test(node.name) && !this.isGeoBlocked(node.name, started));
+        if (preferredNodes.length > 0 && scene.skipFallbackProbesWhenPreferredHealthy !== false) {
+          const targets = probeTargets(this.config, id);
+          await mapLimit(preferredNodes.map(node => () => this.probeNodeTargets(node, targets)), this.config.mihomo.probeConcurrency);
+          const preferredHealthy = preferredNodes.some(node => node.healthy && !quarantined(node, this.now()));
+          if (preferredHealthy) {
+            status.landingMode = 'gcp-primary';
+            continue;
+          }
+          const currentPreferred = preferredNodes.find(node => node.name === status.currentSelected);
+          const transientHold = Boolean(
+            currentPreferred && currentPreferred.consecutiveFailures > 0 &&
+            currentPreferred.consecutiveFailures < this.config.hysteresis.failureThreshold &&
+            !quarantined(currentPreferred, this.now()) && !this.isGeoBlocked(currentPreferred.name, this.now())
+          );
+          if (transientHold) {
+            status.landingMode = 'gcp-transient-hold';
+            continue;
+          }
+          status.landingMode = 'airport-fallback';
+          // GCP landing is unavailable — fall through to probe all fallback airport nodes (skip already-probed preferredNodes).
+          const preferredSet = new Set(preferredNodes.map(node => node.name));
+          for (const node of candidates) {
+            if (preferredSet.has(node.name)) continue;
+            if (this.isGeoBlocked(node.name, started)) {
+              const entry = this.geoBlocked[node.name];
+              node.healthy = false;
+              node.lastDelayMs = null;
+              node.score = null;
+              node.quarantinedUntil = entry.until;
+              node.lastFailureReason = `geo-blocked: ${entry.reason}`;
+              continue;
+            }
+            if (quarantined(node, started) && !force && !allQuarantined && !(halfOpen && preferred.includes(node))) {
+              node.healthy = false;
+              node.score = null;
+              continue;
+            }
+            tasks.push(() => this.probeNodeTargets(node, targets));
+          }
+          continue;
+        }
+        delete status.landingMode;
+      }
+
+      const targets = probeTargets(this.config, id);
       for (const node of candidates) {
         if (id === SCENARIO_IDS.AI_AGY_CODEX && this.isGeoBlocked(node.name, started)) {
           const entry = this.geoBlocked[node.name];
@@ -459,45 +651,10 @@ export class SmartHaEngine {
           node.score = null;
           continue;
         }
-        tasks.push(async () => {
-          const delays = [];
-          const errors = [];
-          node.targetVerified = true;
-          for (const [index, target] of probeTargets(this.config, id).entries()) {
-            try {
-              const result = await this.client.probeNodeDelay(node.name, { ...target, timeoutMs: this.config.mihomo.probeTimeoutMs });
-              const delay = typeof result === 'number' ? result : result?.delay;
-              if (!Number.isFinite(delay) || delay <= 0) throw new Error('Invalid delay');
-              delays.push(delay);
-              node.targetVerified &&= result?.targetVerified === true;
-            } catch (error) { node.targetVerified = false; errors.push(this.redact(`probe ${index + 1}: ${error.message}`)); }
-          }
-          const h = this.config.hysteresis;
-          if (errors.length === 0) {
-            const delay = Math.max(...delays); // Both AI targets must work; score the slower target.
-            node.healthy = true;
-            node.lastDelayMs = delay;
-            node.ewmaDelayMs = node.ewmaDelayMs === null ? delay : h.ewmaAlpha * delay + (1 - h.ewmaAlpha) * node.ewmaDelayMs;
-            node.score = node.ewmaDelayMs;
-            node.consecutiveFailures = 0;
-            node.quarantinedUntil = null;
-            node.lastFailureReason = null;
-          } else {
-            node.healthy = false;
-            node.lastDelayMs = null;
-            node.score = null;
-            node.consecutiveFailures += 1;
-            node.lastFailureReason = errors.join('; ');
-            if (node.consecutiveFailures >= h.failureThreshold) {
-              const cooldown = Math.min(h.maxCooldownSec, h.baseCooldownSec * 2 ** Math.min(1024, node.consecutiveFailures - h.failureThreshold));
-              node.quarantinedUntil = iso(this.now() + cooldown * 1000);
-            }
-          }
-        });
+        tasks.push(() => this.probeNodeTargets(node, targets));
       }
     }
     await mapLimit(tasks, this.config.mihomo.probeConcurrency);
-    const switchErrors = [];
     for (const id of ids) {
       const scene = this.config.scenarios[id];
       const status = this.state.scenarios[id];

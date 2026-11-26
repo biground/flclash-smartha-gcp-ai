@@ -64,6 +64,19 @@ if (!skipRuntimeInit && !fs.existsSync(runtimeJsonPath)) {
     : (subCfg.secret || '');
 
   const { createDefaultConfig, SCENARIO_IDS } = await import('../mihomo-smart-ha/src/contracts.mjs');
+  let aiRelayOverrides = {};
+  if (fs.existsSync(gcpLocalPath)) {
+    const gcpRaw = JSON.parse(fs.readFileSync(gcpLocalPath, 'utf8'));
+    const relayProbeUrl = gcpRaw?.healthProbeUrl
+      || (gcpRaw?.server && gcpRaw?.healthProbePort ? `http://${gcpRaw.server}:${Number(gcpRaw.healthProbePort)}${gcpRaw.healthProbePath || '/generate_204'}` : '');
+    if (relayProbeUrl) {
+      aiRelayOverrides = {
+        relayGroupName: gcpRaw.relayGroupName || '🌉 AI前置中转-高可用',
+        relayProbeUrl,
+        relayExpectedStatus: '204',
+      };
+    }
+  }
   const cfg = createDefaultConfig({
     mode: subCfg.mode || 'active',
     mihomo: { controllerUrl, secret },
@@ -74,6 +87,7 @@ if (!skipRuntimeInit && !fs.existsSync(runtimeJsonPath)) {
       [SCENARIO_IDS.SUB_UPDATE]: {
         subscriptions: Array.isArray(subCfg.subscriptions) ? subCfg.subscriptions : [],
       },
+      [SCENARIO_IDS.AI_AGY_CODEX]: aiRelayOverrides,
     },
   });
   fs.mkdirSync(dataDir, { recursive: true });

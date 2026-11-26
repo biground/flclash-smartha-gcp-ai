@@ -85,6 +85,8 @@ function validateConfig(config, allowRemote) {
   }
   const ai = config.scenarios[SCENARIO_IDS.AI_AGY_CODEX];
   if (ai.secondaryProbeUrl !== '') httpUrl(ai.secondaryProbeUrl, 'AI 副测活地址');
+  if (ai.relayProbeUrl !== undefined && ai.relayProbeUrl !== '') httpUrl(ai.relayProbeUrl, 'AI 前置测活地址');
+  if (ai.relayGroupName !== undefined && typeof ai.relayGroupName !== 'string') throw new HttpError(400, 'AI 前置策略组名称必须是字符串');
   boolean(ai.enableBuiltInAgyDomains, 'AGY 内置域名选项');
   boolean(ai.enableBuiltInCodexDomains, 'Codex 内置域名选项');
   if (!Array.isArray(ai.ruleSets)) throw new HttpError(400, '规则集必须是列表');

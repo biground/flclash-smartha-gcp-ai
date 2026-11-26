@@ -32,6 +32,8 @@ let gcpLandingClientConfig = null;
 if (fs.existsSync(gcpLandingPath)) {
   const raw = JSON.parse(fs.readFileSync(gcpLandingPath, 'utf8'));
   if (raw && raw.server && raw.uuid && raw.publicKey && raw.shortId) {
+    const healthProbeUrl = raw.healthProbeUrl
+      || (raw.healthProbePort ? `http://${raw.server}:${Number(raw.healthProbePort)}${raw.healthProbePath || '/generate_204'}` : null);
     gcpLandingClientConfig = {
       name: raw.name || '🛡️ [GCP] 🇺🇸美西专属AI落地',
       server: raw.server,
@@ -40,6 +42,7 @@ if (fs.existsSync(gcpLandingPath)) {
       sni: raw.sni || 'www.microsoft.com',
       publicKey: raw.publicKey,
       shortId: raw.shortId,
+      ...(healthProbeUrl ? { relayGroupName: raw.relayGroupName || '🌉 AI前置中转-高可用', healthProbeUrl } : {}),
     };
   }
 }

@@ -54,6 +54,8 @@ const cfg = {
   privateKey: b64u(privRaw),
   publicKey: b64u(pubRaw),
   shortId: crypto.randomBytes(8).toString('hex'),
+  healthProbePort: 18080,
+  healthProbePath: '/generate_204',
   egressLimitGiB,
 };
 
@@ -109,6 +111,63 @@ EOF
 chmod 600 /etc/sing-box/config.json
 sing-box check -c /etc/sing-box/config.json
 systemctl enable --now sing-box
+
+cat >/usr/local/sbin/ai-health-probe.py <<'PY'
+#!/usr/bin/env python3
+import asyncio
+
+RESP_204 = b"HTTP/1.1 204 No Content\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+RESP_404 = b"HTTP/1.1 404 Not Found\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n"
+
+async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    try:
+        line = await asyncio.wait_for(reader.readline(), timeout=3.0)
+        parts = line.split(b" ", 2)
+        if len(parts) >= 2 and parts[0] in (b"GET", b"HEAD") and parts[1].split(b"?", 1)[0] == b"/generate_204":
+            writer.write(RESP_204)
+        else:
+            writer.write(RESP_404)
+        await writer.drain()
+    except Exception:
+        pass
+    finally:
+        try:
+            writer.close()
+            await writer.wait_closed()
+        except Exception:
+            pass
+
+async def main() -> None:
+    server = await asyncio.start_server(handle, host="0.0.0.0", port=${cfg.healthProbePort}, reuse_address=True)
+    async with server:
+        await server.serve_forever()
+
+if __name__ == "__main__":
+    asyncio.run(main())
+PY
+chmod 755 /usr/local/sbin/ai-health-probe.py
+
+cat >/etc/systemd/system/ai-health-probe.service <<'EOF'
+[Unit]
+Description=Minimal HTTP 204 Health Probe for SmartHA AI Relay
+After=network.target sing-box.service
+BindsTo=sing-box.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/sbin/ai-health-probe.py
+Restart=on-failure
+RestartSec=2
+User=nobody
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target sing-box.service
+EOF
+systemctl daemon-reload
+systemctl enable --now ai-health-probe.service
 
 mkdir -p /var/lib/egress-guard
 cat >/usr/local/sbin/egress-guard.sh <<'EOF'
@@ -192,6 +251,16 @@ try {
     ], { stdio: 'inherit' });
   } catch {
     console.log('[INFO] Firewall rule allow-ai-landing-443 may already exist; continuing.');
+  }
+
+  try {
+    execFileSync(gcloudBin, [
+      'compute', 'firewall-rules', 'create', `allow-ai-landing-health-${cfg.healthProbePort}`,
+      `--project=${project}`, '--network=default', '--direction=INGRESS', '--priority=1000',
+      '--action=ALLOW', `--rules=tcp:${cfg.healthProbePort}`, '--source-ranges=0.0.0.0/0', '--target-tags=ai-landing-proxy', '--quiet',
+    ], { stdio: 'inherit' });
+  } catch {
+    console.log(`[INFO] Firewall rule allow-ai-landing-health-${cfg.healthProbePort} may already exist; continuing.`);
   }
 
   const out = execFileSync(gcloudBin, [

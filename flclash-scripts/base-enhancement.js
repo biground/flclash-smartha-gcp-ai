@@ -20,9 +20,42 @@ function applySmartHaBaseEnhancement(config) {
     }
   }
 
-  // Optional Plan-A dedicated GCP US-West AI landing node chained via front relay (dialer-proxy -> daily)
+  // Optional Plan-A dedicated GCP US-West AI landing node chained via front relay
+  // When healthProbeUrl is present, creates a dedicated relay group (all regions including HK/MY) probing GCP directly.
   if (typeof GCP_AI_LANDING_CONFIG === 'object' && GCP_AI_LANDING_CONFIG && GCP_AI_LANDING_CONFIG.server) {
     const landingName = GCP_AI_LANDING_CONFIG.name || '🛡️ [GCP] 🇺🇸美西专属AI落地';
+    const relayGroupName = GCP_AI_LANDING_CONFIG.relayGroupName || '🌉 AI前置中转-高可用';
+    const relayAutoName = '🌉 自动测速-AI前置';
+    const healthProbeUrl = GCP_AI_LANDING_CONFIG.healthProbeUrl || null;
+    let dialerTarget = daily;
+
+    if (healthProbeUrl && Array.isArray(config['proxy-groups'])) {
+      const infoRe = /(剩余流量|距离下次重置|套餐到期|到期时间|官网|网址|群组|频道|重置|Traffic|Expire|Website|到期|流量)/i;
+      const relayNodes = (Array.isArray(config.proxies) ? config.proxies : [])
+        .map((p) => (p && typeof p.name === 'string' ? p.name : null))
+        .filter((name) => name && name !== landingName && !infoRe.test(name));
+      const safeRelayNodes = relayNodes.length ? relayNodes : ['REJECT'];
+      const relayAutoGroup = {
+        name: relayAutoName,
+        type: 'url-test',
+        proxies: safeRelayNodes,
+        url: healthProbeUrl,
+        'expected-status': '204',
+        interval: 300,
+        tolerance: 35,
+        'empty-fallback': 'REJECT',
+      };
+      const relaySelectGroup = {
+        name: relayGroupName,
+        type: 'select',
+        proxies: [relayAutoName, ...safeRelayNodes],
+        'empty-fallback': 'REJECT',
+      };
+      config['proxy-groups'] = config['proxy-groups'].filter((g) => !g || (g.name !== relayGroupName && g.name !== relayAutoName));
+      config['proxy-groups'].push(relaySelectGroup, relayAutoGroup);
+      dialerTarget = relayGroupName;
+    }
+
     const landingProxy = {
       name: landingName,
       type: 'vless',
@@ -39,7 +72,7 @@ function applySmartHaBaseEnhancement(config) {
         'public-key': GCP_AI_LANDING_CONFIG.publicKey,
         'short-id': GCP_AI_LANDING_CONFIG.shortId,
       },
-      'dialer-proxy': daily,
+      'dialer-proxy': dialerTarget,
     };
     if (!Array.isArray(config.proxies)) config.proxies = [];
     config.proxies = config.proxies.filter((p) => !p || p.name !== landingName);

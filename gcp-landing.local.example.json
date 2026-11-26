@@ -10,5 +10,7 @@
   "privateKey": "ONLY_NEEDED_ON_VM_NEVER_SHARE",
   "publicKey": "YOUR_REALITY_X25519_PUBLIC_KEY",
   "shortId": "0123456789abcdef",
+  "healthProbePort": 18080,
+  "healthProbePath": "/generate_204",
   "egressLimitGiB": 180
 }

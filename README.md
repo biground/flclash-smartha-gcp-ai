@@ -25,9 +25,9 @@ flowchart LR
   PC["本机应用"] --> MC["Mihomo / Clash Meta 客户端\n(Clash Verge Rev / FlClash / Mihomo Party / 裸核)"]
   MC -->|"国内域名/IP/微信等"| DIRECT["DIRECT 直连"]
   MC -->|"日常外网 / 视频 / 下载\n(MATCH -> 🚀 场景总入口)"| DAILY["⚡ 日常非港-最低延迟\n(SmartHA 自动选最快非港机场节点)"]
-  MC -->|"Gemini / Antigravity / OpenAI\n(🤖 AI专线-高可用)"| GCP["🛡️ [GCP] 🇺🇸美西专属AI落地\n(dialer-proxy -> ⚡ 日常非港-最低延迟)"]
-  GCP -.->|"VLESS + XTLS-Vision + Reality\nTCP 443 二层加密"| DAILY
-  DAILY -->|"仅中转加密流"| VM["GCP us-west1-b e2-micro\n(独享美国机房 IP · 180 GiB 熔断)"]
+  MC -->|"Gemini / Antigravity / OpenAI\n(🤖 AI专线-高可用)"| GCP["🛡️ [GCP] 🇺🇸美西专属AI落地\n(dialer-proxy -> 🌉 AI前置中转-高可用)"]
+  GCP -.->|"VLESS + XTLS-Vision + Reality\nTCP 443 二层加密"| RELAY["🌉 AI前置中转-高可用\n(全区机场直测 GCP 18080/generate_204 纯回环RTT)"]
+  RELAY -->|"仅中转加密流"| VM["GCP us-west1-b e2-micro\n(独享美国机房 IP · 180 GiB 熔断)"]
   VM -->|"Google 内网 / 纯净美西出口"| AI["Gemini / Antigravity / OpenAI API"]
 ```
 
@@ -52,7 +52,7 @@ flowchart LR
 
 ### 4. SmartHA 高可用与双保险机制
 
-- **强制优先 + 自动回切**（`mihomo-smart-ha/src/core/ha-engine.mjs`）：`ai_agy_codex` 场景匹配 `/(?:GCP|专属AI落地)/i`，只要 GCP 落地机通过 `api.openai.com` + `gemini.google.com` 双目标探针，即**无视延迟差强制优先锁定**；若 VM 重启或触发 180 GiB 熔断，自动无缝切回健康非港机场节点，恢复后自动切回 GCP。
+- **独立 AI 前置纯回环测速 + GCP 快路径降级**（`mihomo-smart-ha/src/core/ha-engine.mjs`）：当配置了 GCP 探活端口（`healthProbePort: 18080`，VM 侧 `ai-health-probe.service` 与 `sing-box.service` 通过 `BindsTo=` 联动熔断）时，SmartHA 每轮先对 `🌉 AI前置中转-高可用`（含香港/日本/新加坡/美西全量机场）直测到 GCP 的纯回环 RTT 选出最快前置，再单探 `🛡️ [GCP] 🇺🇸美西专属AI落地`（`api.openai.com` + `gemini.google.com`）：只要 GCP 健康即直接锁定并**跳过几十个共享机场节点的 AI 探活**；若 VM 停机或触发 180 GiB 熔断，自动无缝降级回原非港机场池高可用逻辑，恢复后自动秒切回 GCP。
 - **断旧长连接**：AI 分组发生切换时，主动通过 Mihomo API 清理旧节点上残留的 Google/AI HTTP/2 长连接，避免 `agy` 继续复用旧连接撞 400。
 - **GeoGuard 兜底**（`mihomo-smart-ha/src/core/geo-guard.mjs`）：若临时降级回机场池，后台每 15 秒增量扫描 `~/.gemini/antigravity-cli/log/acp-server-*.log`，仅对真正的 `FAILED_PRECONDITION (code 400)` 触发 72 小时拉黑并保留安全阀（至少留 6 个非港节点）。
 

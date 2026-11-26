@@ -62,7 +62,7 @@ export function validateConfigContract(config, reservedNames) {
       throw new TypeError(`Invalid or reserved scenarios.${id}.groupName`);
     }
     groups.add(scene.groupName);
-    for (const key of ['expectedStatus', 'secondaryExpectedStatus']) {
+    for (const key of ['expectedStatus', 'secondaryExpectedStatus', 'relayExpectedStatus']) {
       const value = scene[key];
       if (value === undefined || value === '') continue;
       if (typeof value !== 'string' || !value.split(/[,/]/).every(part => {
@@ -72,7 +72,8 @@ export function validateConfigContract(config, reservedNames) {
       if (value.split(/[,/]/).length > 28) throw new TypeError(`Invalid scenarios.${id}.${key}: maximum 28 status ranges`);
     }
     for (const [url, expected] of [[scene.probeUrl, scene.expectedStatus],
-      ...(id === 'ai_agy_codex' && scene.secondaryProbeUrl ? [[scene.secondaryProbeUrl, scene.secondaryExpectedStatus]] : [])]) {
+      ...(id === 'ai_agy_codex' && scene.secondaryProbeUrl ? [[scene.secondaryProbeUrl, scene.secondaryExpectedStatus]] : []),
+      ...(id === 'ai_agy_codex' && scene.relayProbeUrl ? [[scene.relayProbeUrl, scene.relayExpectedStatus]] : [])]) {
       if (!url) continue;
       const normalized = (expected ?? '').replace(/\//g, ',');
       if (expectations.has(url) && expectations.get(url) !== normalized) throw new TypeError('Conflicting expectedStatus for the same probe URL');
