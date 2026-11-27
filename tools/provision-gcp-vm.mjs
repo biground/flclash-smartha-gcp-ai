@@ -170,39 +170,86 @@ systemctl daemon-reload
 systemctl enable --now ai-health-probe.service
 
 mkdir -p /var/lib/egress-guard
+apt-get install -y iptables || true
+cat >/usr/local/sbin/egress-acct-init.sh <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+iptables -C OUTPUT -p tcp --sport 443 -m comment --comment "EGRESS_PROXY_DOWNSTREAM" -j ACCEPT 2>/dev/null \
+  || iptables -I OUTPUT 1 -p tcp --sport 443 -m comment --comment "EGRESS_PROXY_DOWNSTREAM" -j ACCEPT
+iptables -C OUTPUT -p tcp --dport 443 -m comment --comment "EGRESS_UPSTREAM_443" -j ACCEPT 2>/dev/null \
+  || iptables -I OUTPUT 2 -p tcp --dport 443 -m comment --comment "EGRESS_UPSTREAM_443" -j ACCEPT
+EOF
+chmod +x /usr/local/sbin/egress-acct-init.sh
+/usr/local/sbin/egress-acct-init.sh
+
+cat >/etc/systemd/system/egress-acct-init.service <<'EOF'
+[Unit]
+Description=Initialize iptables byte accounting rules for GCP AI landing egress split
+After=network.target
+Before=sing-box.service egress-guard.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/egress-acct-init.sh
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target
+EOF
+
 cat >/usr/local/sbin/egress-guard.sh <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 LIMIT_GIB=${cfg.egressLimitGiB}
 LIMIT_BYTES=$((LIMIT_GIB * 1024 * 1024 * 1024))
+TOTAL_SAFETY_GIB=1000
+TOTAL_SAFETY_BYTES=$((TOTAL_SAFETY_GIB * 1024 * 1024 * 1024))
 STATE_FILE="/var/lib/egress-guard/state.json"
+/usr/local/sbin/egress-acct-init.sh
 IFACE=$(ip route show default | awk '{print $5; exit}')
 [ -n "\${IFACE}" ] || exit 0
 CUR_TX=$(cat "/sys/class/net/\${IFACE}/statistics/tx_bytes")
-MONTH=$(date -u +%Y-%m)
+CUR_DOWN=$(iptables -L OUTPUT -v -n -x | awk '/EGRESS_PROXY_DOWNSTREAM/ {print $2; exit}')
+CUR_UP=$(iptables -L OUTPUT -v -n -x | awk '/EGRESS_UPSTREAM_443/ {print $2; exit}')
+CUR_DOWN=\${CUR_DOWN:-0}; CUR_UP=\${CUR_UP:-0}
+MONTH=$(date -u +%Y-%m); NOW_UTC=$(date -u +%FT%TZ)
 if [ -f "\${STATE_FILE}" ]; then
   SAVED_MONTH=$(jq -r '.month // ""' "\${STATE_FILE}")
-  LAST_RAW=$(jq -r '.last_raw_tx // 0' "\${STATE_FILE}")
-  TOTAL=$(jq -r '.monthly_tx_bytes // 0' "\${STATE_FILE}")
+  LAST_RAW_TX=$(jq -r '.last_raw_tx // 0' "\${STATE_FILE}")
+  LAST_RAW_DOWN=$(jq -r '.last_raw_down // 0' "\${STATE_FILE}")
+  LAST_RAW_UP=$(jq -r '.last_raw_up // 0' "\${STATE_FILE}")
+  TOTAL_TX=$(jq -r '.monthly_tx_bytes // 0' "\${STATE_FILE}")
+  TOTAL_INTERNET=$(jq -r '.monthly_internet_egress_bytes // 0' "\${STATE_FILE}")
+  TOTAL_UPSTREAM=$(jq -r '.monthly_google_upstream_bytes // 0' "\${STATE_FILE}")
+  SPLIT_SINCE=$(jq -r '.split_tracking_since // ""' "\${STATE_FILE}")
   TRIPPED=$(jq -r '.tripped // false' "\${STATE_FILE}")
+  TRIP_REASON=$(jq -r '.trip_reason // ""' "\${STATE_FILE}")
 else
-  SAVED_MONTH=""; LAST_RAW=\${CUR_TX}; TOTAL=0; TRIPPED=false
+  SAVED_MONTH=""; LAST_RAW_TX=\${CUR_TX}; LAST_RAW_DOWN=\${CUR_DOWN}; LAST_RAW_UP=\${CUR_UP}
+  TOTAL_TX=0; TOTAL_INTERNET=0; TOTAL_UPSTREAM=0; SPLIT_SINCE="\${NOW_UTC}"; TRIPPED=false; TRIP_REASON=""
 fi
 if [ "\${SAVED_MONTH}" != "\${MONTH}" ]; then
-  TOTAL=0; LAST_RAW=\${CUR_TX}
-  if [ "\${TRIPPED}" = "true" ]; then TRIPPED=false; systemctl start sing-box || true; fi
+  TOTAL_TX=0; TOTAL_INTERNET=0; TOTAL_UPSTREAM=0; LAST_RAW_TX=\${CUR_TX}; LAST_RAW_DOWN=\${CUR_DOWN}; LAST_RAW_UP=\${CUR_UP}; SPLIT_SINCE="\${NOW_UTC}"
+  if [ "\${TRIPPED}" = "true" ]; then TRIPPED=false; TRIP_REASON=""; systemctl start sing-box || true; fi
 fi
-if [ "\${CUR_TX}" -ge "\${LAST_RAW}" ]; then DELTA=$((CUR_TX - LAST_RAW)); else DELTA=\${CUR_TX}; fi
-TOTAL=$((TOTAL + DELTA))
-if [ "\${TOTAL}" -ge "\${LIMIT_BYTES}" ] && [ "\${TRIPPED}" != "true" ]; then
-  TRIPPED=true; systemctl stop sing-box || true
-  logger -t egress-guard "TRIPPED: monthly_tx_bytes=\${TOTAL} reached \${LIMIT_GIB} GiB; stopped sing-box"
+if [ "\${CUR_TX}" -ge "\${LAST_RAW_TX}" ]; then D_TX=$((CUR_TX - LAST_RAW_TX)); else D_TX=\${CUR_TX}; fi
+if [ "\${CUR_DOWN}" -ge "\${LAST_RAW_DOWN}" ]; then D_DOWN=$((CUR_DOWN - LAST_RAW_DOWN)); else D_DOWN=\${CUR_DOWN}; fi
+if [ "\${CUR_UP}" -ge "\${LAST_RAW_UP}" ]; then D_UP=$((CUR_UP - LAST_RAW_UP)); else D_UP=\${CUR_UP}; fi
+if [ "\${D_TX}" -gt "\${D_UP}" ]; then D_OTHER=$((D_TX - D_UP - D_DOWN)); [ "\${D_OTHER}" -lt 0 ] && D_OTHER=0; else D_OTHER=0; fi
+TOTAL_TX=$((TOTAL_TX + D_TX)); TOTAL_INTERNET=$((TOTAL_INTERNET + D_DOWN + D_OTHER)); TOTAL_UPSTREAM=$((TOTAL_UPSTREAM + D_UP))
+if [ "\${TOTAL_INTERNET}" -ge "\${LIMIT_BYTES}" ] && [ "\${TRIPPED}" != "true" ]; then
+  TRIPPED=true; TRIP_REASON="internet_egress_limit_\${LIMIT_GIB}GiB"; systemctl stop sing-box || true
+  logger -t egress-guard "TRIPPED: monthly_internet_egress_bytes=\${TOTAL_INTERNET} reached \${LIMIT_GIB} GiB; stopped sing-box"
+elif [ "\${TOTAL_TX}" -ge "\${TOTAL_SAFETY_BYTES}" ] && [ "\${TRIPPED}" != "true" ]; then
+  TRIPPED=true; TRIP_REASON="total_tx_safety_\${TOTAL_SAFETY_GIB}GiB"; systemctl stop sing-box || true
 fi
-GIB=$(awk "BEGIN {printf \\"%.3f\\", \${TOTAL}/1073741824}")
+GIB_TX=$(awk "BEGIN {printf \\"%.3f\\", \${TOTAL_TX}/1073741824}")
+GIB_NET=$(awk "BEGIN {printf \\"%.3f\\", \${TOTAL_INTERNET}/1073741824}")
+GIB_UP=$(awk "BEGIN {printf \\"%.3f\\", \${TOTAL_UPSTREAM}/1073741824}")
 cat >"\${STATE_FILE}.tmp" <<JSON
-{"month":"\${MONTH}","iface":"\${IFACE}","last_raw_tx":\${CUR_TX},"monthly_tx_bytes":\${TOTAL},"monthly_tx_gib":\${GIB},"limit_gib":\${LIMIT_GIB},"tripped":\${TRIPPED},"updated_at":"$(date -u +%FT%TZ)"}
+{"month":"\${MONTH}","iface":"\${IFACE}","last_raw_tx":\${CUR_TX},"last_raw_down":\${CUR_DOWN},"last_raw_up":\${CUR_UP},"monthly_internet_egress_bytes":\${TOTAL_INTERNET},"monthly_internet_egress_gib":\${GIB_NET},"monthly_google_upstream_bytes":\${TOTAL_UPSTREAM},"monthly_google_upstream_gib":\${GIB_UP},"monthly_tx_bytes":\${TOTAL_TX},"monthly_tx_gib":\${GIB_TX},"legacy_unsplit_tx_bytes":0,"legacy_unsplit_tx_gib":0,"split_tracking_since":"\${SPLIT_SINCE}","limit_gib":\${LIMIT_GIB},"total_safety_gib":\${TOTAL_SAFETY_GIB},"tripped":\${TRIPPED},"trip_reason":"\${TRIP_REASON}","updated_at":"\${NOW_UTC}"}
 JSON
 mv "\${STATE_FILE}.tmp" "\${STATE_FILE}"
+COMPACT=$(jq -c . "\${STATE_FILE}")
+curl -fsS --max-time 5 -X PUT -H "Metadata-Flavor: Google" --data-raw "\${COMPACT}" "http://metadata.google.internal/computeMetadata/v1/instance/guest-attributes/egress-guard/state" >/dev/null || true
 EOF
 chmod +x /usr/local/sbin/egress-guard.sh
 
@@ -226,7 +273,7 @@ WantedBy=timers.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now egress-guard.timer
+systemctl enable --now egress-acct-init.service egress-guard.timer
 /usr/local/sbin/egress-guard.sh
 echo "=== [$(date -u +%FT%TZ)] AI Landing Proxy Setup COMPLETE ==="
 `;
@@ -269,7 +316,7 @@ try {
     '--network-interface=network-tier=STANDARD,subnet=default',
     '--boot-disk-type=pd-standard', '--boot-disk-size=10GB',
     '--image-family=debian-12', '--image-project=debian-cloud',
-    '--tags=ai-landing-proxy', `--metadata-from-file=startup-script=${tmpScript}`,
+    '--tags=ai-landing-proxy', '--metadata=enable-guest-attributes=TRUE', `--metadata-from-file=startup-script=${tmpScript}`,
     '--format=json', '--quiet',
   ], { encoding: 'utf8' });
 
