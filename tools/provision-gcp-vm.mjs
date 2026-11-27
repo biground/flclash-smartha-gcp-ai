@@ -23,7 +23,7 @@ const project = argVal('--project', '');
 const zone = argVal('--zone', 'us-west1-b');
 const instanceName = argVal('--name', 'ai-landing-usw1');
 const sni = argVal('--sni', 'www.microsoft.com');
-const egressLimitGiB = Number(argVal('--limit-gib', '180'));
+const egressLimitGiB = Number(argVal('--limit-gib', '195'));
 const apply = args.includes('--apply');
 
 if (!project) {

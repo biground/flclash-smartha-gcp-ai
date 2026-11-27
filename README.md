@@ -27,7 +27,7 @@ flowchart LR
   MC -->|"日常外网 / 视频 / 下载\n(MATCH -> 🚀 场景总入口)"| DAILY["⚡ 日常非港-最低延迟\n(SmartHA 自动选最快非港机场节点)"]
   MC -->|"Gemini / Antigravity / OpenAI\n(🤖 AI专线-高可用)"| GCP["🛡️ [GCP] 🇺🇸美西专属AI落地\n(dialer-proxy -> 🌉 AI前置中转-高可用)"]
   GCP -.->|"VLESS + XTLS-Vision + Reality\nTCP 443 二层加密"| RELAY["🌉 AI前置中转-高可用\n(全区机场直测 GCP 18080/generate_204 纯回环RTT)"]
-  RELAY -->|"仅中转加密流"| VM["GCP us-west1-b e2-micro\n(独享美国机房 IP · 180 GiB 熔断)"]
+  RELAY -->|"仅中转加密流"| VM["GCP us-west1-b e2-micro\n(独享美国机房 IP · 195 GiB 熔断)"]
   VM -->|"Google 内网 / 纯净美西出口"| AI["Gemini / Antigravity / OpenAI API"]
 ```
 
@@ -46,13 +46,13 @@ flowchart LR
 2. **机型**：**`e2-micro`**（每个结算账号每月 1 台免费）。
 3. **系统盘**：**`pd-standard`（标准永久性磁盘）≤ 30 GB**（本方案用 10 GB；切勿用默认 Balanced/SSD 盘）。
 4. **网络层级**：必须显式设为 **`STANDARD`（标准层）**（每月前 **200 GiB** 出站流量免费；GCP 默认的 `Premium Tier` 仅 1 GB 免费且超额极贵）。
-5. **自动流量熔断**：VM 内置 `egress-guard.timer`（每 5 分钟按 UTC 自然月统计主网卡 TX 出站字节），达到 **180 GiB** 时自动停止 `sing-box`，次月 1 日 UTC 自动恢复；且代理入站全免费，写代码场景下 80%+ 上传上下文不占出站额度。
+5. **自动流量熔断**：VM 内置 `egress-guard.timer`（每 5 分钟按 UTC 自然月统计主网卡 TX 出站字节），达到 **195 GiB** 时自动停止 `sing-box`，次月 1 日 UTC 自动恢复；且代理入站全免费，写代码场景下 80%+ 上传上下文不占出站额度。
 
 > **临时 IP 提醒**：VM 使用默认临时外部 IPv4（运行中免费、停机不产生闲置静态 IP 费用）。**日常无需在 GCP 控制台点击“停止实例”**（系统内重启不会换 IP）。
 
 ### 4. SmartHA 高可用与双保险机制
 
-- **独立 AI 前置纯回环测速 + GCP 快路径降级**（`mihomo-smart-ha/src/core/ha-engine.mjs`）：当配置了 GCP 探活端口（`healthProbePort: 18080`，VM 侧 `ai-health-probe.service` 与 `sing-box.service` 通过 `BindsTo=` 联动熔断）时，SmartHA 每轮先对 `🌉 AI前置中转-高可用`（含香港/日本/新加坡/美西全量机场）直测到 GCP 的纯回环 RTT 选出最快前置，再单探 `🛡️ [GCP] 🇺🇸美西专属AI落地`（`api.openai.com` + `gemini.google.com`）：只要 GCP 健康即直接锁定并**跳过几十个共享机场节点的 AI 探活**；若 VM 停机或触发 180 GiB 熔断，自动无缝降级回原非港机场池高可用逻辑，恢复后自动秒切回 GCP。
+- **独立 AI 前置纯回环测速 + GCP 快路径降级**（`mihomo-smart-ha/src/core/ha-engine.mjs`）：当配置了 GCP 探活端口（`healthProbePort: 18080`，VM 侧 `ai-health-probe.service` 与 `sing-box.service` 通过 `BindsTo=` 联动熔断）时，SmartHA 每轮先对 `🌉 AI前置中转-高可用`（含香港/日本/新加坡/美西全量机场）直测到 GCP 的纯回环 RTT 选出最快前置，再单探 `🛡️ [GCP] 🇺🇸美西专属AI落地`（`api.openai.com` + `gemini.google.com`）：只要 GCP 健康即直接锁定并**跳过几十个共享机场节点的 AI 探活**；若 VM 停机或触发 195 GiB 熔断，自动无缝降级回原非港机场池高可用逻辑，恢复后自动秒切回 GCP。
 - **断旧长连接**：AI 分组发生切换时，主动通过 Mihomo API 清理旧节点上残留的 Google/AI HTTP/2 长连接，避免 `agy` 继续复用旧连接撞 400。
 - **GeoGuard 兜底**（`mihomo-smart-ha/src/core/geo-guard.mjs`）：若临时降级回机场池，后台每 15 秒增量扫描 `~/.gemini/antigravity-cli/log/acp-server-*.log`，仅对真正的 `FAILED_PRECONDITION (code 400)` 触发 72 小时拉黑并保留安全阀（至少留 6 个非港节点）。
 
@@ -122,7 +122,7 @@ flowchart LR
 ### Prompt B：从零新建一台 GCP `$0/月` 落地机 + 本机全套部署
 
 ```text
-请根据当前仓库的 README.md，先用我本机已登录的 gcloud CLI（Windows 用 gcloud.cmd）在 GCP 项目 `<填你的 PROJECT_ID>` 下按 Always Free 免费红线（us-west1-b + e2-micro + 10GB pd-standard + STANDARD 网络层 + sing-box VLESS/Reality 443 + 180 GiB 月流量熔断）新建专属 AI 落地机，初始化完成后清除 VM 的 startup-script 元数据；再自动探测我本机实际使用的代理客户端（Clash Verge Rev / FlClash / Mihomo Party 等，不写死 FlClash），结合以下机场订阅完成 SmartHA 部署与全链路验通：
+请根据当前仓库的 README.md，先用我本机已登录的 gcloud CLI（Windows 用 gcloud.cmd）在 GCP 项目 `<填你的 PROJECT_ID>` 下按 Always Free 免费红线（us-west1-b + e2-micro + 10GB pd-standard + STANDARD 网络层 + sing-box VLESS/Reality 443 + 195 GiB 月流量熔断）新建专属 AI 落地机，初始化完成后清除 VM 的 startup-script 元数据；再自动探测我本机实际使用的代理客户端（Clash Verge Rev / FlClash / Mihomo Party 等，不写死 FlClash），结合以下机场订阅完成 SmartHA 部署与全链路验通：
 - Airport1: <填你的机场订阅链接 1>
 - Airport2: <填你的机场订阅链接 2（可选）>
 
@@ -171,7 +171,7 @@ node tools/rebuild-flclash-script.mjs --client universal
 #    浏览器打开 http://127.0.0.1:17890/
 Invoke-RestMethod http://127.0.0.1:17890/api/geo-guard | ConvertTo-Json -Depth 4
 
-# 3. 查看 GCP 落地机本月出站流量（180 GiB 熔断统计）
+# 3. 查看 GCP 落地机本月出站流量（195 GiB 熔断统计）
 gcloud.cmd compute ssh ai-landing-usw1 --project=<PROJECT_ID> --zone=us-west1-b --command="cat /var/lib/egress-guard/state.json && systemctl is-active sing-box" --quiet
 
 # 4. 运行内置单测

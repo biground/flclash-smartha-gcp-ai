@@ -12,5 +12,5 @@
   "shortId": "0123456789abcdef",
   "healthProbePort": 18080,
   "healthProbePath": "/generate_204",
-  "egressLimitGiB": 180
+  "egressLimitGiB": 195
 }
