@@ -135,6 +135,12 @@ test('compiler prioritizes local direct then subscription and AI rules and repla
   assert.ok(config.rules.includes(`DOMAIN-SUFFIX,manual.example,${SUB}`));
   assert.ok(!config.rules.some((rule) => rule.includes('disabled.example')));
   assert.ok(config.rules.includes(`DOMAIN-SUFFIX,gemini.google.com,${AI}`));
+  assert.ok(config.rules.includes(`DOMAIN-SUFFIX,gemini.google,${AI}`));
+  assert.ok(config.rules.includes(`DOMAIN-SUFFIX,notebooklm.google.com,${AI}`));
+  assert.ok(config.rules.includes(`DOMAIN-SUFFIX,jetski-webchannel.googleapis.com,${AI}`));
+  assert.ok(config.rules.includes(`DOMAIN-SUFFIX,jules.google.com,${AI}`));
+  assert.ok(config.rules.includes(`DOMAIN-SUFFIX,labs.google,${AI}`));
+  assert.ok(config.rules.includes(`DOMAIN,firebaseappcheck.googleapis.com,${AI}`));
   assert.ok(config.rules.includes(`DOMAIN-SUFFIX,aicode.googleapis.com,${AI}`));
   assert.ok(config.rules.includes(`DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,${AI}`));
   assert.ok(config.rules.includes(`DOMAIN-SUFFIX,openai.com,${AI}`));

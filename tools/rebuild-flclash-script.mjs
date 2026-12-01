@@ -52,6 +52,7 @@ const playRejectBlock = `
 const LOCAL_PINNED_PLAY_REJECT_RULES = [
   'AND,((PROCESS-NAME,language_server.exe),(DOMAIN,play.googleapis.com)),REJECT',
   'AND,((PROCESS-NAME,Antigravity.exe),(DOMAIN,play.googleapis.com)),REJECT',
+  'AND,((PROCESS-NAME,agy.exe),(DOMAIN,play.googleapis.com)),REJECT',
 ];
 function pinLocalPlayRejectRules(rules) {
   const norm = (r) => r.replace(/\\s+/g, '').toUpperCase();
