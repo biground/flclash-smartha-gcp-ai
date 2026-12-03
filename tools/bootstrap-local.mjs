@@ -79,7 +79,8 @@ if (!skipRuntimeInit && !fs.existsSync(runtimeJsonPath)) {
   }
   const cfg = createDefaultConfig({
     mode: subCfg.mode || 'active',
-    mihomo: { controllerUrl, secret },
+    mihomo: { controllerUrl, secret, probeTimeoutMs: 8000 },
+    hysteresis: { failureThreshold: 3 },
     filters: {
       hkRegex: '(?:香港|🇭🇰|Hong[ ._\\-\u00A0]*Kong|(?:^|[^A-Za-z])(?:HKG|HK)(?:[^A-Za-z]|$)|马来西亚|马来|🇲🇾|Malaysia|(?:^|[^A-Za-z])(?:MYS|MY)(?:[^A-Za-z]|$))',
     },
@@ -87,7 +88,17 @@ if (!skipRuntimeInit && !fs.existsSync(runtimeJsonPath)) {
       [SCENARIO_IDS.SUB_UPDATE]: {
         subscriptions: Array.isArray(subCfg.subscriptions) ? subCfg.subscriptions : [],
       },
-      [SCENARIO_IDS.AI_AGY_CODEX]: aiRelayOverrides,
+      [SCENARIO_IDS.AI_AGY_CODEX]: {
+        // Keep GCP landing strictly for Google/Gemini/Antigravity domains so outbound to Google APIs stays $0
+        // and non-Google/OpenAI/Cloudflare traffic neither undercounts --dport 443 nor triggers Carrier Peering ($0.08/GiB).
+        enableBuiltInAgyDomains: true,
+        enableBuiltInCodexDomains: false,
+        probeUrl: 'https://daily-cloudcode-pa.googleapis.com/',
+        secondaryProbeUrl: 'https://generativelanguage.googleapis.com/v1beta/models',
+        expectedStatus: '200-499',
+        secondaryExpectedStatus: '400-499',
+        ...aiRelayOverrides,
+      },
     },
   });
   fs.mkdirSync(dataDir, { recursive: true });

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Generates fresh VLESS + Reality keys, writes gitignored gcp-landing.local.json,
 // and optionally provisions an Always-Free GCP us-west1-b e2-micro STANDARD-tier VM
-// with sing-box + 180 GiB/month NIC egress circuit-breaker.
+// with sing-box + 195 GiB/month 5-minute polling soft egress circuit-breaker.
+// Note: iptables --dport 443 split accounting assumes only Google/Gemini domains are routed
+// through this VM (outbound to Google services is $0); keep OpenAI/non-Google traffic off GCP.
 //
 // Usage:
-//   node tools/provision-gcp-vm.mjs --project <GCP_PROJECT_ID> [--zone us-west1-b] [--name ai-landing-usw1] [--sni www.microsoft.com] [--limit-gib 180] [--apply]
+//   node tools/provision-gcp-vm.mjs --project <GCP_PROJECT_ID> [--zone us-west1-b] [--name ai-landing-usw1] [--sni www.microsoft.com] [--limit-gib 195] [--apply]
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';

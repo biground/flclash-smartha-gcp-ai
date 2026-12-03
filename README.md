@@ -24,11 +24,11 @@ FAILED_PRECONDITION (code 400): User location is not supported for the API use.
 flowchart LR
   PC["本机应用"] --> MC["Mihomo / Clash Meta 客户端\n(Clash Verge Rev / FlClash / Mihomo Party / 裸核)"]
   MC -->|"国内域名/IP/微信等"| DIRECT["DIRECT 直连"]
-  MC -->|"日常外网 / 视频 / 下载\n(MATCH -> 🚀 场景总入口)"| DAILY["⚡ 日常非港-最低延迟\n(SmartHA 自动选最快非港机场节点)"]
-  MC -->|"Gemini / Antigravity / OpenAI\n(🤖 AI专线-高可用)"| GCP["🛡️ [GCP] 🇺🇸美西专属AI落地\n(dialer-proxy -> 🌉 AI前置中转-高可用)"]
+  MC -->|"日常外网 / OpenAI / 视频 / 下载\n(MATCH / overseas-ai -> ⚡ 日常非港)"| DAILY["⚡ 日常非港-最低延迟\n(SmartHA 自动选最快非港机场节点)"]
+  MC -->|"仅 Gemini / Antigravity / Google AI\n(59条内置规则 -> 🤖 AI专线-高可用)"| GCP["🛡️ [GCP] 🇺🇸美西专属AI落地\n(dialer-proxy -> 🌉 AI前置中转-高可用)"]
   GCP -.->|"VLESS + XTLS-Vision + Reality\nTCP 443 二层加密"| RELAY["🌉 AI前置中转-高可用\n(全区机场直测 GCP 18080/generate_204 纯回环RTT)"]
-  RELAY -->|"仅中转加密流"| VM["GCP us-west1-b e2-micro\n(独享美国机房 IP · 195 GiB 熔断)"]
-  VM -->|"Google 内网 / 纯净美西出口"| AI["Gemini / Antigravity / OpenAI API"]
+  RELAY -->|"仅中转加密流"| VM["GCP us-west1-b e2-micro\n(独享美国机房 IP · 195 GiB 软熔断)"]
+  VM -->|"Google 内网直达 ($0)\n纯净美西出口"| AI["Gemini / Antigravity / AI Studio / NotebookLM"]
 ```
 
 - **机场**只看到发往 GCP `443` 端口的 TLS 1.3 伪装流量（Reality），不直接接触 Gemini，也不会把你的 AI 出口污染成 `CN`。
@@ -46,19 +46,20 @@ flowchart LR
 2. **机型**：**`e2-micro`**（每个结算账号每月 1 台免费）。
 3. **系统盘**：**`pd-standard`（标准永久性磁盘）≤ 30 GB**（本方案用 10 GB；切勿用默认 Balanced/SSD 盘）。
 4. **网络层级**：必须显式设为 **`STANDARD`（标准层）**（每月前 **200 GiB** 出站流量免费；GCP 默认的 `Premium Tier` 仅 1 GB 免费且超额极贵）。
-5. **自动流量熔断**：VM 内置 `egress-guard.timer`（每 5 分钟按 UTC 自然月统计主网卡 TX 出站字节），达到 **195 GiB** 时自动停止 `sing-box`，次月 1 日 UTC 自动恢复；且代理入站全免费，写代码场景下 80%+ 上传上下文不占出站额度。
+5. **自动流量软熔断与分账前提**：VM 内置 `egress-guard.timer`（**每 5 分钟采样一次**，按 UTC 自然月统计，属留有 5 GiB 缓冲的**软熔断**而非内核实时硬截断），在真实公网出站达到 **195 GiB**（或网卡总出站达到 `1000 GiB` 安全兜底）时自动停止 `sing-box`，次月 1 日 UTC 自动恢复。`iptables` 分账默认把发往 `TCP 443` 的上行归入“Google 自家服务免费上行”，**该口径成立的前提是仅让 Google / Gemini 域名走 GCP（本仓库 `bootstrap-local.mjs` 已默认关闭 OpenAI 走 GCP）**；切勿把 OpenAI、Cloudflare 或日常网页送进 GCP，否则不仅会漏计非 Google 上行，还容易触发 Google **Carrier Peering（SKU `984A-1F27-2D1F`，`$0.08/GiB`）** 绕过 200 GiB 免费池。
 
-> **临时 IP 提醒**：VM 使用默认临时外部 IPv4（运行中免费、停机不产生闲置静态 IP 费用）。**日常无需在 GCP 控制台点击“停止实例”**（系统内重启不会换 IP）。
+> **公网 IPv4 计费说明（实测与官网口径对照）**：VM 使用默认临时外部 IPv4（停机后立即释放，不产生闲置静态 IP 费用；日常无需在 GCP 控制台点击“停止实例”，系统内重启不会换 IP）。在单台 Always Free `e2-micro` 上，作者跨月实测账单中 **`External IP Charge on a Standard VM`（SKU `C054-7F72-A02E`）** 实际原始计费为 **`$0.00`**（未消耗赠金）；但需注意 GCP VPC 官网价目表目前文本标注有“每月仅 1 小时免费，超出 `$0.005/小时`（约 `$3.60/月`）”字样，建议建机后同步开启 GCP 预算提醒并在 `Billing → Reports`（按 SKU 分组）自行核验实账。
 
 ### 4. SmartHA 高可用与双保险机制
 
-- **独立 AI 前置纯回环测速 + GCP 快路径降级**（`mihomo-smart-ha/src/core/ha-engine.mjs`）：当配置了 GCP 探活端口（`healthProbePort: 18080`，VM 侧 `ai-health-probe.service` 与 `sing-box.service` 通过 `BindsTo=` 联动熔断）时，SmartHA 每轮先对 `🌉 AI前置中转-高可用`（含香港/日本/新加坡/美西全量机场）直测到 GCP 的纯回环 RTT 选出最快前置，再单探 `🛡️ [GCP] 🇺🇸美西专属AI落地`（`api.openai.com` + `gemini.google.com`）：只要 GCP 健康即直接锁定并**跳过几十个共享机场节点的 AI 探活**；若 VM 停机或触发 195 GiB 熔断，自动无缝降级回原非港机场池高可用逻辑，恢复后自动秒切回 GCP。
+- **独立 AI 前置纯回环测速 + GCP 快路径降级**（`mihomo-smart-ha/src/core/ha-engine.mjs`）：当配置了 GCP 探活端口（`healthProbePort: 18080`，VM 侧 `ai-health-probe.service` 与 `sing-box.service` 通过 `BindsTo=` 联动熔断）时，SmartHA 每轮先对 `🌉 AI前置中转-高可用`（含香港/日本/新加坡/美西全量机场）直测到 GCP 的纯回环 RTT 选出最快前置，再单探 `🛡️ [GCP] 🇺🇸美西专属AI落地`（`daily-cloudcode-pa.googleapis.com` + `generativelanguage.googleapis.com`，超时 `8000ms`）：只要 GCP 健康即直接锁定并**跳过几十个共享机场节点的 AI 探活**；若 VM 停机或连续失败达 `failureThreshold=3`，自动无缝降级回原非港机场池高可用逻辑，恢复后自动秒切回 GCP。
 - **断旧长连接**：AI 分组发生切换时，主动通过 Mihomo API 清理旧节点上残留的 Google/AI HTTP/2 长连接，避免 `agy` 继续复用旧连接撞 400。
 - **GeoGuard 兜底**（`mihomo-smart-ha/src/core/geo-guard.mjs`）：若临时降级回机场池，后台每 15 秒增量扫描 `~/.gemini/antigravity-cli/log/acp-server-*.log`，仅对真正的 `FAILED_PRECONDITION (code 400)` 触发 72 小时拉黑并保留安全阀（至少留 6 个非港节点）。
 
 ### 5. 适用边界提示
 
-- **Gemini / Antigravity / OpenAI API**：非常适合（Google 对自家 GCP 美西 IP 极其友好）。
+- **Gemini / Antigravity / AI Studio / NotebookLM（Google AI 全家桶）**：最适配（Google 对自家 GCP 美西 IP 友好，且发往 Google 服务上行免费，纯 Google AI 流量实测可稳定 `$0.00/月`）。
+- **OpenAI / ChatGPT / Cloudflare 等非 Google 服务**：**默认走原机场直飞（`enableBuiltInCodexDomains: false`）**，不建议送进 GCP——一方面发往非 Google 的 443 上行不免流量费（会导致按端口分账漏计），另一方面目标命中 Google **Carrier Peering（`984A-1F27-2D1F`）** 时会绕过 200 GiB 免费池直接按 `$0.08/GiB` 计费。
 - **Claude 个人订阅（Pro/Max）**：**不建议**直接用 GCP 机房 IP 注册或长期登录，Anthropic 对公有云 ASN 风控极严，易封号；如需独立 Claude 出口，建议另配独享静态 ISP/住宅代理并单独拆分 `claude.ai` 规则。
 
 ---
@@ -114,7 +115,7 @@ flowchart LR
    - 订阅地址指向 `http://127.0.0.1:17890/sub/all`；
    - 将生成的 `smart-ha-complete-with-play-reject.override.js` 挂载为全局/订阅 JS 覆写脚本（若本机是非 Mihomo 内核客户端，则直接将 GCP VLESS+Reality 节点按该客户端链式出站语法配置，仅让 AI 域名走 GCP 落地）。
 7. 最终实测并汇报：
-   - 探测 `🛡️ [GCP] 🇺🇸美西专属AI落地` 访问 `generativelanguage.googleapis.com`、`api.openai.com`、`gemini.google.com` 的延迟与状态；
+   - 探测 `🛡️ [GCP] 🇺🇸美西专属AI落地` 访问 `daily-cloudcode-pa.googleapis.com`、`generativelanguage.googleapis.com` 的延迟与状态；
    - `🤖 AI专线-高可用` 已由 SmartHA 自动锁定至 GCP 落地节点；
    - `🚀 场景总入口` 指向 `⚡ 日常非港-最低延迟`，实测 `api.ipify.org` 出口 IP 不是 GCP IP（确认日常流量隔离成功）。
 ```
